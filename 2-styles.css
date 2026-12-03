@@ -111,8 +111,10 @@ h2{font-size:16px;margin:0;font-weight:700}
 .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;font-weight:600}
 .field input,.field select,.field textarea{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:11px;background:#fff;outline:none}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand)}
+.field input,.field select{height:40px}
 /* date fields: strip native iOS appearance so they size like other inputs */
 .field input[type="date"],.daybar input[type="date"]{-webkit-appearance:none;appearance:none;line-height:normal}
+.daybar input[type="date"]{height:36px}
 .field input[type="date"]::-webkit-date-and-time-value{text-align:start}
 .field textarea{resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
