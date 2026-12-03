@@ -725,7 +725,9 @@
     ['doj', 'OJ (overjet)', 'text'],
     ['dv', 'V - overbite', 'sel', ['Increased', 'Decreased', 'Average']],
     ['dt', 'T', 'sel', ['Crossbite', 'Scissor bite', 'Midline']],
-    ['dcr', 'Jaws crowding', 'sel', ['Mild up to 4mm', 'Moderate up to 9mm', 'Severe more than 9mm']],
+    ['dcru', 'Jaws crowding - upper', 'sel', ['Mild up to 4mm', 'Moderate up to 9mm', 'Severe more than 9mm']],
+    ['dcrl', 'Jaws crowding - lower', 'sel', ['Mild up to 4mm', 'Moderate up to 9mm', 'Severe more than 9mm']],
+    ['dcr', 'Jaws crowding (old entry)', 'sel', ['Mild up to 4mm', 'Moderate up to 9mm', 'Severe more than 9mm'], 'legacy'],
     ['dsh', 'Shape', 'sel', ['Oval', 'Ovoid', 'Square', 'Constricted']],
     ['dct', 'Canine tip', 'sel', ['Distal tip', 'Mesial tip', 'Normal']],
     ['diotn', 'IOTN - DHC grade', 'sel', ['1 - Extremely minor malocclusion', '2a - overjet >3.5 to 6mm, competent lips', '2b - reverse overjet 0 to 1mm', '2c - crossbite, 1mm or less discrepancy', '2d - contact point displacement >1 to 2mm', '2e - open bite >1 to 2mm', '2f - overbite 3.5mm or more, no gingival contact', '2g - pre/post-normal occlusion, no other anomaly', '3a - overjet >3.5 to 6mm, incompetent lips', '3b - reverse overjet >1 to 3.5mm', '3c - crossbite >1 to 2mm discrepancy', '3d - contact point displacement >2 to 4mm', '3e - open bite >2 to 4mm', '3f - deep overbite on gingiva/palate, no trauma', '4h - less extensive hypodontia', '4a - overjet >6 to 9mm', '4b - reverse overjet >3.5mm, no masticatory/speech problem', '4m - reverse overjet >1 to 3.5mm with masticatory/speech problem', '4c - crossbite >2mm discrepancy', '4l - posterior lingual crossbite, no occlusal contact', '4d - contact point displacement >4mm', '4e - open bite >4mm', '4f - complete overbite with gingival/palatal trauma', '4t - partially erupted, tipped/impacted teeth', '4x - supernumerary teeth', '5i - impeded eruption of teeth', '5h - extensive hypodontia', '5a - overjet greater than 9mm', '5m - reverse overjet >3.5mm with masticatory/speech difficulty', '5p - cleft lip/palate or craniofacial anomaly', '5s - submerged deciduous teeth']],
@@ -794,6 +796,7 @@
     var html = '';
     arr.forEach(function (f) {
       if (f[0] === 'h') { html += '<h3 class="plan-h">' + t(f[1]) + '</h3>'; return; }
+      if (f[4] === 'legacy') return;
       var id = pfx + f[0], v = rec[f[0]] || '';
       var label = t(f[1]) + (f[3] && f[2] === 'norm' ? ' (' + esc(f[3]) + ')' : '');
       if (f[2] === 'sel') {
@@ -811,6 +814,7 @@
     var any = false, out = '';
     arr.forEach(function (f) {
       if (f[0] === 'h') { out += '<div class="dl-h">' + t(f[1]) + '</div>'; return; }
+      if (f[4] === 'legacy' && !rec[f[0]]) return;
       if (rec[f[0]]) any = true;
       var label = t(f[1]) + (f[3] && f[2] === 'norm' ? ' (' + esc(f[3]) + ')' : '');
       out += '<div><dt>' + label + '</dt><dd>' + (esc(rec[f[0]]) || '—') + '</dd></div>';
@@ -821,7 +825,7 @@
   function recSave(arr, prop, pfx, pid, done) {
     var p = patientById(pid); if (!p) return;
     var obj = Object.assign({}, p), rec = {};
-    arr.forEach(function (f) { if (f[0] === 'h') return; var el = document.getElementById(pfx + f[0]); if (el && el.value.trim()) rec[f[0]] = el.value.trim(); });
+    arr.forEach(function (f) { if (f[0] === 'h') return; if (f[4] === 'legacy') { var lv = p[prop] && p[prop][f[0]]; if (lv) rec[f[0]] = lv; return; } var el = document.getElementById(pfx + f[0]); if (el && el.value.trim()) rec[f[0]] = el.value.trim(); });
     obj[prop] = rec; obj.updatedAt = new Date().toISOString();
     DB.put('patients', obj).then(function () {
       S.patients.forEach(function (x, k) { if (x.id === obj.id) S.patients[k] = obj; });
@@ -1123,6 +1127,7 @@
     var pl = p.plan || {}, lists = '', html = '';
     PLAN.forEach(function (f, i) {
       if (f[0] === 'h') { html += '<h3 class="plan-h">' + t(f[1]) + '</h3>'; return; }
+      if (f[4] === 'legacy') return;
       var id = 'pl-' + f[0], v = pl[f[0]] || '';
       if (f[2] === 'yn') {
         html += '<div class="field"><label>' + t(f[1]) + '</label><select id="' + id + '">' + ['', 'Yes', 'No', 'Not decided'].map(function (o) { return '<option value="' + o + '"' + (v === o ? ' selected' : '') + '>' + (o ? t(o) : '—') + '</option>'; }).join('') + '</select></div>';
@@ -1168,6 +1173,7 @@
     var pl = p.plan || {}, any = false, out = '';
     PLAN.forEach(function (f) {
       if (f[0] === 'h') { out += '<div class="dl-h">' + t(f[1]) + '</div>'; return; }
+      if (f[4] === 'legacy' && !rec[f[0]]) return;
       if (pl[f[0]]) any = true;
       var shown = f[2] === 'teeth' ? teethText(pl[f[0]]) : f[2] === 'seq' ? String(pl[f[0]] || '').split(' → ').filter(Boolean).map(function (w, i) { return (i + 1) + '. ' + w; }).join('\n') : pl[f[0]];
       out += '<div><dt>' + t(f[1]) + '</dt><dd>' + (esc(f[2] === 'teeth' || f[2] === 'seq' ? shown : t(String(shown || ''))) || '—') + '</dd></div>';
