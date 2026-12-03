@@ -511,17 +511,14 @@
     });
   }
   function pickAvatar() {
-    var inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*';
-    inp.onchange = function () {
-      var f = inp.files && inp.files[0]; if (!f) return;
+    openPicker(false, function (files) {
+      var f = files[0]; if (!f) return;
       avatarFromFile(f).then(function (d) {
         window.pendingAvatar = d;
         var el = document.getElementById('av-prev');
         if (el) el.innerHTML = '<img class="avatar lg" src="' + d + '" alt="">';
       }).catch(function () { toast(t('Failed to load photo')); });
-    };
-    inp.click();
+    });
   }
 
   function filteredPatients() {
@@ -1300,22 +1297,37 @@
 
   /* ============ media ============ */
   var PKINDS = ['Extraoral photo', 'Intraoral photo', 'Cast photo', 'Panoramic', 'Cephalometric', 'CBCT', 'Cephalometric analysis', 'Model analysis', 'Facial analysis', 'Other'];
+  /* One file input, attached to the page and reused: iOS often ignores
+     .click() on a detached input, which made the picker open only sometimes. */
+  var pickerInput = null, pickerCb = null;
+  function openPicker(multiple, cb) {
+    if (!pickerInput) {
+      pickerInput = document.createElement('input');
+      pickerInput.type = 'file';
+      pickerInput.accept = 'image/*';
+      pickerInput.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0.01';
+      pickerInput.addEventListener('change', function () {
+        var files = Array.prototype.slice.call(pickerInput.files || []);
+        pickerInput.value = '';
+        var cb = pickerCb; pickerCb = null;
+        if (cb && files.length) cb(files);
+      });
+      document.body.appendChild(pickerInput);
+    }
+    pickerInput.multiple = !!multiple;
+    pickerInput.value = '';
+    pickerCb = cb;
+    pickerInput.click();
+  }
   function pickPhoto(pid) {
-    var inp = document.createElement('input');
-    inp.type = 'file';
-    inp.accept = 'image/*';
-    inp.multiple = true;
-    inp.onchange = function () {
-      var files = Array.prototype.slice.call(inp.files || []);
-      if (!files.length) return;
+    openPicker(true, function (files) {
       var kind = promptKind();
       var chain = Promise.resolve();
       files.forEach(function (f) {
         chain = chain.then(function () { return addPhoto(pid, f, kind); });
       });
       chain.then(function () { toast(t('Added')); route(); }).catch(function (e) { toast(t('Failed to upload photo')); console.error(e); });
-    };
-    inp.click();
+    });
   }
   function promptKind() {
     var k = window.promptKindValue;
@@ -1859,13 +1871,11 @@
     }
     if (act === 'vf-photos') {
       var kd = document.getElementById('v-pkind').value;
-      var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.multiple = true;
-      fi.onchange = function () {
-        Array.prototype.slice.call(fi.files || []).forEach(function (f) { (window.vfPending = window.vfPending || []).push({ file: f, kind: kd }); });
+      openPicker(true, function (files) {
+        files.forEach(function (f) { (window.vfPending = window.vfPending || []).push({ file: f, kind: kd }); });
         var pl = document.getElementById('v-plist');
         if (pl) pl.textContent = window.vfPending.length + t(' photo(s) will be saved with this visit');
-      };
-      fi.click();
+      });
       return;
     }
     if (act === 'add-photo') {
