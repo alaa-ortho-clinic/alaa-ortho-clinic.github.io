@@ -135,6 +135,8 @@ h2{font-size:16px;margin:0;font-weight:700}
 /* toast */
 .toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translate(-50%,12px);background:#111827;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:80;max-width:88vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.act{pointer-events:auto;padding-right:8px}
+.toast-act{margin-left:10px;background:#fff;color:#111827;border:0;border-radius:999px;padding:5px 12px;font:inherit;font-weight:700}
 
 @media(min-width:700px){
   .page{padding:20px 20px 110px}
