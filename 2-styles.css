@@ -112,10 +112,13 @@ h2{font-size:16px;margin:0;font-weight:700}
 .field input,.field select,.field textarea{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:11px;background:#fff;outline:none}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand)}
 .field input,.field select{height:40px}
-/* date fields: strip native iOS appearance so they size like other inputs */
-.field input[type="date"],.daybar input[type="date"]{-webkit-appearance:none;appearance:none;line-height:normal}
+/* date/time fields and dropdowns: strip native iOS appearance so they size like other inputs */
+.field input[type="date"],.daybar input[type="date"],.field input[type="time"]{-webkit-appearance:none;appearance:none;line-height:normal}
 .daybar input[type="date"]{height:36px}
-.field input[type="date"]::-webkit-date-and-time-value{text-align:start}
+.field input[type="date"]::-webkit-date-and-time-value,.field input[type="time"]::-webkit-date-and-time-value{text-align:start}
+.field select{-webkit-appearance:none;appearance:none;padding-inline-end:34px;background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="%236b7280" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>');background-repeat:no-repeat;background-position:right 11px center}
+[dir="rtl"] .field select{background-position:left 11px center}
+.field select.ltr{background-position:right 11px center}
 .field textarea{resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .steps{margin:6px 0;padding-inline-start:18px;color:#374151;font-size:13.5px}
