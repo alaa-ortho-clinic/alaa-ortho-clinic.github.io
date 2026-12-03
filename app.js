@@ -483,7 +483,9 @@
   function tabVisits(p) {
     var vs = visitsOf(p.id);
     if (!vs.length) return '<section class="card"><p class="empty">No visits recorded. Tap "New visit".</p></section>';
-    return '<section class="card">' + vs.map(function (v) {
+    var lastP = vs.filter(function (v) { return v.nextPlan || v.nextDate; })[0];
+    var banner = lastP && lastP.nextPlan ? '<section class="card nextbanner"><b>Next visit' + (lastP.nextDate ? ' · ' + fmtLong(lastP.nextDate) : '') + '</b><div class="pre">' + esc(lastP.nextPlan) + '</div></section>' : '';
+    return banner + '<section class="card">' + vs.map(function (v) {
       return '<article class="visit">' +
         '<div class="visit-head"><b>' + fmtLong(v.date) + '</b>' +
         (v.nextDate ? '<span class="pill">Next: ' + fmtShort(v.nextDate) + '</span>' : '') + '</div>' +
@@ -492,6 +494,7 @@
           '<span class="wire">Lower: ' + esc(v.lower || '—') + '</span></div>' : '') +
         (v.procedures && v.procedures.length ? '<div class="procs">' + v.procedures.map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
         (v.notes ? '<p class="note">' + esc(v.notes) + '</p>' : '') +
+        (v.nextPlan ? '<div class="nextplan"><b>Next visit plan</b>' + esc(v.nextPlan) + '</div>' : '') +
         visitPhotos(v) +
         '<div class="visit-actions"><button class="mini" data-act="add-photo" data-id="' + v.patientId + '" data-vid="' + v.id + '">Add photos</button><button class="mini" data-act="edit-visit" data-id="' + v.id + '">Edit</button>' +
         '<button class="mini danger" data-act="del-visit" data-id="' + v.id + '">Delete</button></div>' +
@@ -778,6 +781,7 @@
       }).join('') + '</div></div>' +
       '<div class="field"><label>Visit notes</label><textarea id="v-notes" rows="3">' + esc(v.notes) + '</textarea></div>' +
       '<div class="field"><label>Next appointment</label><input id="v-next" type="date" value="' + esc(v.nextDate || '') + '"></div>' +
+      '<div class="field"><label>Plan for next visit (what to do)</label><textarea id="v-nextplan" rows="3" placeholder="e.g. Change to 0.016x0.022 NiTi, place elastics, check mini-screw">' + esc(v.nextPlan) + '</textarea></div>' +
       '<div class="sheet-actions"><button class="btn primary" data-act="save-visit" data-id="' + esc(p.id) + '" data-vid="' + esc(v.id || '') + '">Save</button>' +
       '<button class="btn" data-act="close-sheet">Cancel</button></div>';
   }
@@ -1028,6 +1032,7 @@
     obj.procedures = $$('.sheet .chip.on').map(function (b) { return b.getAttribute('data-v'); });
     obj.notes = $('#v-notes').value.trim();
     obj.nextDate = $('#v-next').value || '';
+    obj.nextPlan = $('#v-nextplan').value.trim();
     DB.put('visits', obj).then(function () {
       var i = -1;
       S.visits.forEach(function (x, k) { if (x.id === obj.id) i = k; });
