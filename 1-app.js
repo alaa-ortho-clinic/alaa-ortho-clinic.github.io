@@ -1,0 +1,1084 @@
+/* Ortho File - orthodontic patient management app */
+(function () {
+  'use strict';
+
+  /* ============ helpers ============ */
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function todayISO() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function nowHM() { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function toDate(iso) {
+    if (!iso) return null;
+    if (iso.length <= 10) return new Date(iso + 'T00:00:00');
+    return new Date(iso.length === 16 ? iso + ':00' : iso);
+  }
+  function addDays(iso, n) {
+    var d = toDate(iso); if (!d) return null;
+    d.setDate(d.getDate() + n);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function diffDays(a, b) {
+    var d1 = toDate(a), d2 = toDate(b);
+    if (!d1 || !d2) return 0;
+    return Math.round((d2 - d1) / 86400000);
+  }
+  var LOC = 'en-US';
+  var AR = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+  function fmtLong(iso) {
+    var d = toDate(iso); if (!d) return '—';
+    try { return d.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return iso; }
+  }
+  function fmtShort(iso) {
+    var d = toDate(iso); if (!d) return '—';
+    try { return d.toLocaleDateString(LOC, { day: 'numeric', month: 'short' }); } catch (e) { return iso; }
+  }
+  function fmtTime(t) {
+    if (!t) return '';
+    var p = t.split(':'), h = Number(p[0]), m = Number(p[1]);
+    var ap = h < 12 ? 'AM' : 'PM';
+    var hh = h % 12 || 12;
+    return hh + ':' + pad2(m) + ' ' + ap;
+  }
+  function arabicNum(n) { return String(n); }
+
+  /* ============ storage ============ */
+  var DB = (function () {
+    var p = null;
+    function open() {
+      if (p) return p;
+      p = new Promise(function (res, rej) {
+        var req = indexedDB.open('ortho-db', 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains('patients')) db.createObjectStore('patients', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('visits')) db.createObjectStore('visits', { keyPath: 'id' }).createIndex('patientId', 'patientId');
+          if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', { keyPath: 'id' }).createIndex('patientId', 'patientId');
+          if (!db.objectStoreNames.contains('appointments')) db.createObjectStore('appointments', { keyPath: 'id' }).createIndex('patientId', 'patientId');
+          if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings');
+        };
+        req.onsuccess = function () { res(req.result); };
+        req.onerror = function () { rej(req.error); };
+      });
+      return p;
+    }
+    function run(store, mode, fn) {
+      return open().then(function (db) {
+        return new Promise(function (res, rej) {
+          var t = db.transaction(store, mode);
+          var st = t.objectStore(store);
+          var out;
+          var r = fn(st);
+          if (r) {
+            r.onsuccess = function () { out = r.result; };
+            r.onerror = function () { rej(r.error); };
+          }
+          t.oncomplete = function () { res(out); };
+          t.onerror = function () { rej(t.error); };
+          t.onabort = function () { rej(t.error); };
+        });
+      });
+    }
+    return {
+      all: function (s) { return run(s, 'readonly', function (st) { return st.getAll(); }); },
+      get: function (s, k) { return run(s, 'readonly', function (st) { return st.get(k); }); },
+      put: function (s, v, k) { return run(s, 'readwrite', function (st) { return k === undefined ? st.put(v) : st.put(v, k); }); },
+      del: function (s, k) { return run(s, 'readwrite', function (st) { return st.delete(k); }); },
+      byIndex: function (s, i, v) { return run(s, 'readonly', function (st) { return st.index(i).getAll(v); }); },
+      clear: function (s) { return run(s, 'readwrite', function (st) { return st.clear(); }); },
+      bulkPut: function (s, arr) { return run(s, 'readwrite', function (st) { arr.forEach(function (v) { st.put(v); }); }); }
+    };
+  })();
+
+  /* ============ state ============ */
+  var S = {
+    patients: [],
+    visits: [],
+    appointments: [],
+    settings: { clinic: 'Ortho Clinic', doctor: '', interval: 28, apptTime: '16:00' },
+    mediaCache: {},
+    urlCache: {},
+    q: '',
+    filter: 'All',
+    tab: 'visits',
+    apptDate: todayISO()
+  };
+
+  function saveSettings() { return DB.put('settings', S.settings, 'app').catch(function () {}); }
+
+  /* ============ data helpers ============ */
+  function patientById(id) { for (var i = 0; i < S.patients.length; i++) if (S.patients[i].id === id) return S.patients[i]; return null; }
+  function visitsOf(pid) {
+    return S.visits.filter(function (v) { return v.patientId === pid; })
+      .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  }
+  function apptsOf(pid) {
+    return S.appointments.filter(function (a) { return a.patientId === pid; })
+      .sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+  }
+  function lastVisit(pid) { var v = visitsOf(pid); return v[0] || null; }
+  function nextDue(p) {
+    if (!p) return null;
+    var v = visitsOf(p.id);
+    var last = v[0];
+    if (last && last.nextDate) return last.nextDate;
+    var base = last ? last.date : (p.start || null);
+    if (!base) return null;
+    return addDays(base, Number(p.interval || S.settings.interval || 28));
+  }
+  function upcomingAppt(pid) {
+    var t = todayISO();
+    var list = apptsOf(pid).filter(function (a) { return a.status === 'Booked' && a.at.slice(0, 10) >= t; });
+    return list.length ? list[list.length - 1] : null;
+  }
+  function apptsOn(iso) {
+    return S.appointments.filter(function (a) { return a.at.slice(0, 10) === iso; })
+      .sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+  }
+  function countByStatus(st) {
+    return S.patients.filter(function (p) { return (p.status || 'Active') === st; }).length;
+  }
+
+
+  /* ============ migrate old Arabic stored values to English ============ */
+  var MIG = {
+    'نشط': 'Active', 'متابعة': 'Follow-up', 'منتهي': 'Completed',
+    'محجوز': 'Booked', 'حضر': 'Attended', 'غياب': 'No-show', 'ملغي': 'Cancelled',
+    'ذكر': 'Male', 'أنثى': 'Female', 'ثابت': 'Fixed', 'متحرك': 'Removable', 'شفاف': 'Clear aligners', 'أخرى': 'Other',
+    'تغيير سلك': 'Wire change', 'ربط': 'Ligation', 'فك ربط': 'Deligation', 'تركيب براكت': 'Bracket bonding', 'حلقات': 'Bands',
+    'ميني سكرو': 'Mini-screw', 'مطاطات': 'Elastics', 'إزالة جهاز': 'Appliance removal', 'ريتينر': 'Retainer', 'أشعة': 'X-ray',
+    'طبعة': 'Impression', 'تنظيف': 'Cleaning',
+    'صورة': 'Photo', 'صورة داخل الفم': 'Intraoral photo', 'صورة خارجية': 'Extraoral photo', 'بانوراما': 'Panoramic', 'سيفالو': 'Cephalometric'
+  };
+  function mg(v) { return Object.prototype.hasOwnProperty.call(MIG, v) ? MIG[v] : v; }
+  function migrateAll() {
+    var jobs = [];
+    S.patients.forEach(function (p) {
+      var c = false;
+      ['status', 'sex', 'type'].forEach(function (k) { if (p[k] && mg(p[k]) !== p[k]) { p[k] = mg(p[k]); c = true; } });
+      if (c) jobs.push(DB.put('patients', p));
+    });
+    S.appointments.forEach(function (a) {
+      if (a.status && mg(a.status) !== a.status) { a.status = mg(a.status); jobs.push(DB.put('appointments', a)); }
+    });
+    S.visits.forEach(function (v) {
+      if (v.procedures && v.procedures.some(function (x) { return mg(x) !== x; })) {
+        v.procedures = v.procedures.map(mg); jobs.push(DB.put('visits', v));
+      }
+    });
+    if (S.settings.clinic === 'عيادة التقويم') { S.settings.clinic = 'Ortho Clinic'; jobs.push(saveSettings()); }
+    return DB.all('media').then(function (ms) {
+      ms.forEach(function (m) { if (m.kind && mg(m.kind) !== m.kind) { m.kind = mg(m.kind); jobs.push(DB.put('media', m)); } });
+      return Promise.all(jobs);
+    });
+  }
+
+  /* ============ toast ============ */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('#toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  /* ============ boot ============ */
+  function showFail(msg) {
+    var a = document.getElementById('app');
+    if (a && !a.innerHTML) {
+      a.innerHTML = '<div style="padding:24px;text-align:center;font:16px/1.8 -apple-system,Arial,sans-serif;color:#111;background:#fff;min-height:100vh"><h2>The app cannot run here</h2><p>' + msg + '</p><p>Open the link in Safari itself (copy it and paste it in Safari). Make sure you are not in Private Browsing mode.</p><p>alaa-ortho-clinic.github.io</p></div>';
+    }
+  }
+  window.addEventListener('error', function (e) { showFail('An error occurred: ' + (e && e.message ? e.message : '')); });
+  window.addEventListener('unhandledrejection', function () { showFail('A storage error occurred.'); });
+  setTimeout(function () {
+    if (!document.getElementById('app').innerHTML) {
+      showFail(window.indexedDB ? 'Browser storage is not responding.' : 'This browser does not support storage.');
+    }
+  }, 4000);
+  function boot() {
+    if (!window.indexedDB) { showFail('This browser does not support storage.'); return; }
+    Promise.all([DB.all('patients'), DB.all('visits'), DB.all('appointments'), DB.get('settings', 'app')])
+      .then(function (r) {
+        S.patients = r[0] || [];
+        S.visits = r[1] || [];
+        S.appointments = r[2] || [];
+        if (r[3]) S.settings = Object.assign(S.settings, r[3]);
+        if (new URLSearchParams(location.search).has('demo')) return seedDemo();
+      })
+      .then(function () { return migrateAll(); })
+      .catch(function (e) { console.error(e); })
+      .then(function () {
+        if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
+        window.addEventListener('hashchange', route);
+        route();
+        if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+          navigator.serviceWorker.register('sw.js').catch(function () {});
+        }
+      });
+  }
+
+  function seedDemo() {
+    var names = ['Mona Saeed', 'Ahmed Fathy', 'Sara Abdullah', 'Youssef Elsherif', 'Nourhan Mohamed', 'Karim Mostafa', 'Hoda Ragab', 'Mostafa Ali'];
+    var today = todayISO();
+    var ps = names.map(function (n, i) {
+      return {
+        id: 'p' + i, code: 'OR-' + (101 + i), name: n, phone: '0100' + (1000000 + i * 12345),
+        birth: '20' + (90 + i) + '-0' + ((i % 9) + 1) + '-1' + (i % 9), sex: i % 2 ? 'Male' : 'Female',
+        start: addDays(today, -120 + i * 9), type: ['Fixed', 'Clear aligners', 'Fixed', 'Removable'][i % 4],
+        status: i > 5 ? 'Follow-up' : 'Active', interval: 28,
+        dx: 'Moderate crowding, normal overbite', history: 'None', notes: '', createdAt: today, updatedAt: today
+      };
+    });
+    var vs = [];
+    ps.forEach(function (p, i) {
+      for (var k = 0; k < 2; k++) {
+        vs.push({
+          id: 'v' + i + k, patientId: p.id, date: addDays(today, -(30 + i * 7 + k * 28)),
+          upper: k === 0 ? '0.014 NiTi' : '0.016×0.022 NiTi',
+          lower: k === 0 ? '0.014 NiTi' : '0.016×0.022 NiTi',
+          procedures: ['Wire change', 'Ligation'],
+          notes: k === 0 ? 'Started leveling, no pain' : 'Good progress, spaces closing',
+          nextDate: addDays(today, -(i * 7) + 3)
+        });
+      }
+    });
+    var ap = [];
+    for (var j = 0; j < 4; j++) {
+      ap.push({
+        id: 'a' + j, patientId: ps[j].id, at: today + 'T' + (15 + j) + ':00',
+        note: j === 0 ? 'Wire change' : '', status: 'Booked'
+      });
+    }
+    return Promise.all([DB.bulkPut('patients', ps), DB.bulkPut('visits', vs), DB.bulkPut('appointments', ap)])
+      .then(function () { S.patients = ps; S.visits = vs; S.appointments = ap; });
+  }
+
+  /* ============ router ============ */
+  function route() {
+    var h = (location.hash || '#/').replace(/^#/, '');
+    var parts = h.split('/').filter(Boolean);
+    var view = { name: 'home', id: null, parts: parts };
+    if (parts[0] === 'patients') view.name = 'patients';
+    else if (parts[0] === 'patient' && parts[1]) { view.name = 'patient'; view.id = parts[1]; }
+    else if (parts[0] === 'appts') view.name = 'appts';
+    else if (parts[0] === 'settings') view.name = 'settings';
+    revokeUrls();
+    render(view);
+  }
+  function go(hash) { location.hash = hash; }
+
+  function revokeUrls() {
+    Object.keys(S.urlCache).forEach(function (k) { try { URL.revokeObjectURL(S.urlCache[k]); } catch (e) {} });
+    S.urlCache = {};
+  }
+  function objUrl(blob, key) {
+    if (!blob) return '';
+    if (!S.urlCache[key]) S.urlCache[key] = URL.createObjectURL(blob);
+    return S.urlCache[key];
+  }
+
+  /* ============ shell ============ */
+  var ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/>',
+    users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.5a3 3 0 0 1 0 5.6"/><path d="M17.5 20c0-2.6-.8-4.3-2-5.2"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17"/><path d="M8 3v4M16 3v4"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.2 12H2M22 12h-2.2M6.3 6.3 4.6 4.6M19.4 19.4l-1.7-1.7M6.3 17.7l-1.7 1.7M19.4 4.6l-1.7 1.7"/>'
+  };
+  function icon(name, size) {
+    return '<svg viewBox="0 0 24 24" width="' + (size || 22) + '" height="' + (size || 22) + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + '</svg>';
+  }
+
+  function nav(active) {
+    var items = [
+      ['home', '#/', 'Home'],
+      ['users', '#/patients', 'Patients'],
+      ['cal', '#/appts', 'Appointments'],
+      ['gear', '#/settings', 'Settings']
+    ];
+    return '<nav class="tabbar">' + items.map(function (it) {
+      return '<a href="' + it[1] + '" class="tab' + (active === it[0] ? ' on' : '') + '">' + icon(it[0]) + '<span>' + it[2] + '</span></a>';
+    }).join('') + '</nav>';
+  }
+
+  function render(view) {
+    var html = '';
+    if (view.name === 'home') html = viewHome();
+    else if (view.name === 'patients') html = viewPatients();
+    else if (view.name === 'patient') html = viewPatient(view.id);
+    else if (view.name === 'appts') html = viewAppts();
+    else if (view.name === 'settings') html = viewSettings();
+    var active = view.name === 'patient' ? 'users' : view.name;
+    $('#app').innerHTML = '<div class="page">' + html + '</div>' + nav(active);
+    if (view.name === 'settings') fillStorageInfo();
+    window.scrollTo(0, 0);
+  }
+
+  /* ============ home ============ */
+  function viewHome() {
+    var today = todayISO();
+    var list = apptsOn(today).filter(function (a) { return a.status !== 'Cancelled'; });
+    var due = S.patients.filter(function (p) { return (p.status || 'Active') !== 'Completed'; })
+      .map(function (p) { return { p: p, due: nextDue(p) }; })
+      .filter(function (x) { return x.due && x.due <= today; })
+      .sort(function (a, b) { return a.due < b.due ? -1 : 1; });
+
+    var apptRows = list.length ? list.map(function (a) {
+      var p = patientById(a.patientId) || { name: '—', code: '' };
+      return '<li class="row">' +
+        '<a class="row-main" href="#/patient/' + a.patientId + '">' +
+        '<div class="row-title">' + esc(p.name) + '</div>' +
+        '<div class="row-sub">' + (a.note ? esc(a.note) : esc(p.code || '')) + '</div>' +
+        '</a>' +
+        '<div class="row-time">' + fmtTime(a.at.slice(11, 16)) + '</div>' +
+        '<div class="row-actions">' +
+        '<button class="mini ok" data-act="appt-status" data-id="' + a.id + '" data-status="Attended">Attended</button>' +
+        '<button class="mini no" data-act="appt-status" data-id="' + a.id + '" data-status="No-show">No-show</button>' +
+        '</div></li>';
+    }).join('') : '<li class="empty">No appointments today</li>';
+
+    var dueRows = due.length ? due.slice(0, 12).map(function (x) {
+      var late = diffDays(x.due, today);
+      return '<li class="row"><a class="row-main" href="#/patient/' + x.p.id + '">' +
+        '<div class="row-title">' + esc(x.p.name) + '</div>' +
+        '<div class="row-sub">' + (late > 0 ? 'Overdue by ' + late + (late === 1 ? ' day' : ' days') : 'Due today') + '</div></a>' +
+        '<button class="mini" data-act="quick-appt" data-id="' + x.p.id + '">Book</button></li>';
+    }).join('') : '<li class="empty">Nobody is due</li>';
+
+    return '' +
+      '<header class="topbar">' +
+      '<div><h1>' + esc(S.settings.clinic || 'Ortho Clinic') + '</h1><p class="sub">' + fmtLong(today) + '</p></div>' +
+      '<button class="fab-sm" data-act="new-patient" aria-label="New patient">+</button>' +
+      '</header>' +
+      '<div class="stats">' +
+      '<div class="stat"><b>' + S.patients.length + '</b><span>Patients</span></div>' +
+      '<div class="stat"><b>' + countByStatus('Active') + '</b><span>In treatment</span></div>' +
+      '<div class="stat"><b>' + list.length + '</b><span>Today</span></div>' +
+      '</div>' +
+      (S.patients.length === 0 ? '<section class="card start"><h2>Get started</h2><p class="muted">Add your first patient, then record visits, appointments and photos.</p><button class="btn primary" data-act="new-patient">Add first patient</button></section>' : '') +
+      '<section class="card">' +
+      '<div class="card-head"><h2>Appointments today</h2><a class="link" href="#/appts">All</a></div>' +
+      '<ul class="list">' + apptRows + '</ul>' +
+      '</section>' +
+      '<section class="card">' +
+      '<div class="card-head"><h2>Due for follow-up</h2><span class="pill">' + due.length + '</span></div>' +
+      '<ul class="list">' + dueRows + '</ul>' +
+      '</section>';
+  }
+
+  /* ============ patients ============ */
+  function avatarHTML(p, cls) {
+    if (p.avatar) return '<img class="avatar ' + (cls || '') + '" src="' + p.avatar + '" alt="">';
+    var ch = (p.name || '?').trim().charAt(0).toUpperCase() || '?';
+    return '<span class="avatar ph-av ' + (cls || '') + '">' + esc(ch) + '</span>';
+  }
+  function avatarFromFile(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var n = 240, w = img.naturalWidth, h = img.naturalHeight, m = Math.min(w, h);
+        var c = document.createElement('canvas'); c.width = n; c.height = n;
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, n, n);
+        x.drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, n, n);
+        URL.revokeObjectURL(url);
+        res(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('img')); };
+      img.src = url;
+    });
+  }
+  function pickAvatar() {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; if (!f) return;
+      avatarFromFile(f).then(function (d) {
+        window.pendingAvatar = d;
+        var el = document.getElementById('av-prev');
+        if (el) el.innerHTML = '<img class="avatar lg" src="' + d + '" alt="">';
+      }).catch(function () { toast('Failed to load photo'); });
+    };
+    inp.click();
+  }
+
+  function filteredPatients() {
+    var q = S.q.trim();
+    return S.patients.filter(function (p) {
+      if (S.filter !== 'All' && (p.status || 'Active') !== S.filter) return false;
+      if (!q) return true;
+      return (p.name || '').indexOf(q) > -1 || (p.phone || '').indexOf(q) > -1 || (p.code || '').toLowerCase().indexOf(q.toLowerCase()) > -1;
+    }).sort(function (a, b) { return AR.compare(a.name || '', b.name || ''); });
+  }
+
+  function viewPatients() {
+    var list = filteredPatients();
+    var rows = list.length ? list.map(function (p) {
+      var lv = lastVisit(p.id);
+      var due = nextDue(p);
+      var today = todayISO();
+      var late = due && due <= today ? diffDays(due, today) : -1;
+      return '<li class="row"><a class="row-av" href="#/patient/' + p.id + '">' + avatarHTML(p) + '</a><a class="row-main" href="#/patient/' + p.id + '">' +
+        '<div class="row-title">' + esc(p.name) + '<span class="tag">' + esc(p.code || '') + '</span></div>' +
+        '<div class="row-sub">' + (lv ? 'Last visit ' + fmtShort(lv.date) : 'No visits') +
+        (late > 0 ? ' · Overdue by ' + late + (late === 1 ? ' day' : ' days') : '') + '</div></a>' +
+        '<span class="dot ' + (p.status === 'Completed' ? 'grey' : (late > 0 ? 'red' : 'green')) + '"></span></li>';
+    }).join('') : '<li class="empty">No results</li>';
+
+    var filters = ['All', 'Active', 'Follow-up', 'Completed'];
+    return '' +
+      '<header class="topbar"><div><h1>Patients</h1><p class="sub">' + S.patients.length + (S.patients.length === 1 ? ' patient' : ' patients') + '</p></div>' +
+      '<button class="fab-sm" data-act="new-patient" aria-label="New patient">+</button></header>' +
+      '<div class="search"><input id="q" type="search" placeholder="Search by name, phone or code" value="' + esc(S.q) + '"></div>' +
+      '<div class="chips">' + filters.map(function (f) {
+        return '<button class="chip' + (S.filter === f ? ' on' : '') + '" data-act="filter" data-v="' + f + '">' + f + '</button>';
+      }).join('') + '</div>' +
+      '<section class="card"><ul class="list">' + rows + '</ul></section>';
+  }
+
+  /* ============ patient ============ */
+  function viewPatient(id) {
+    var p = patientById(id);
+    if (!p) return '<div class="card"><p>Patient not found.</p><a class="btn" href="#/patients">Back</a></div>';
+    var tabs = [['visits', 'Visits'], ['info', 'Info'], ['photos', 'Photos & X-rays'], ['appts', 'Appointments']];
+    var body = '';
+    if (S.tab === 'visits') body = tabVisits(p);
+    else if (S.tab === 'info') body = tabInfo(p);
+    else if (S.tab === 'photos') body = tabPhotos(p);
+    else body = tabAppts(p);
+
+    return '' +
+      '<header class="topbar"><a class="back" href="#/patients" aria-label="Back">‹</a>' + avatarHTML(p) +
+      '<div class="grow"><h1>' + esc(p.name) + '</h1><p class="sub">' + [p.code, p.type, p.phone].filter(Boolean).map(esc).join(' · ') + '</p></div>' +
+      '<button class="icon-btn" data-act="edit-patient" data-id="' + p.id + '" aria-label="Edit">✎</button></header>' +
+      '<div class="quick">' +
+      '<button class="btn primary" data-act="new-visit" data-id="' + p.id + '">New visit</button>' +
+      '<button class="btn" data-act="new-appt" data-id="' + p.id + '">Appointment</button>' +
+      '<button class="btn" data-act="add-photo" data-id="' + p.id + '">Photo</button>' +
+      '</div>' +
+      '<div class="chips tabs">' + tabs.map(function (t) {
+        return '<button class="chip' + (S.tab === t[0] ? ' on' : '') + '" data-act="tab" data-v="' + t[0] + '">' + t[1] + '</button>';
+      }).join('') + '</div>' +
+      body;
+  }
+
+  function tabVisits(p) {
+    var vs = visitsOf(p.id);
+    if (!vs.length) return '<section class="card"><p class="empty">No visits recorded. Tap "New visit".</p></section>';
+    return '<section class="card">' + vs.map(function (v) {
+      return '<article class="visit">' +
+        '<div class="visit-head"><b>' + fmtLong(v.date) + '</b>' +
+        (v.nextDate ? '<span class="pill">Next: ' + fmtShort(v.nextDate) + '</span>' : '') + '</div>' +
+        (v.upper || v.lower ? '<div class="wires">' +
+          '<span class="wire">Upper: ' + esc(v.upper || '—') + '</span>' +
+          '<span class="wire">Lower: ' + esc(v.lower || '—') + '</span></div>' : '') +
+        (v.procedures && v.procedures.length ? '<div class="procs">' + v.procedures.map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+        (v.notes ? '<p class="note">' + esc(v.notes) + '</p>' : '') +
+        '<div class="visit-actions"><button class="mini" data-act="edit-visit" data-id="' + v.id + '">Edit</button>' +
+        '<button class="mini danger" data-act="del-visit" data-id="' + v.id + '">Delete</button></div>' +
+        '</article>';
+    }).join('') + '</section>';
+  }
+
+  function tabInfo(p) {
+    var rows = [
+      ['Code', p.code], ['Phone', p.phone], ['Sex', p.sex], ['Date of birth', p.birth],
+      ['Treatment start', p.start], ['Appliance type', p.type], ['Status', p.status],
+      ['Diagnosis', p.dx], ['Medical history', p.history], ['Notes', p.notes]
+    ];
+    return '<section class="card"><dl class="dl">' + rows.map(function (r) {
+      return '<div><dt>' + r[0] + '</dt><dd>' + (esc(r[1]) || '—') + '</dd></div>';
+    }).join('') + '</dl>' +
+      '<div class="visit-actions"><button class="mini" data-act="edit-patient" data-id="' + p.id + '">Edit info</button></div></section>';
+  }
+
+  function tabPhotos(p) {
+    var list = S.mediaCache[p.id];
+    if (!list) return '<section class="card"><p class="empty">Loading…</p></section>';
+    if (!list.length) return '<section class="card"><p class="empty">No photos or X-rays. Tap "Photo" to add.</p></section>';
+    var grid = list.sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (m) {
+      var src = objUrl(m.thumb || m.blob, 'm' + m.id);
+      return '<figure class="ph" data-act="open-photo" data-id="' + m.id + '" data-pid="' + p.id + '">' +
+        '<img src="' + src + '" alt="' + esc(m.kind || '') + '">' +
+        '<figcaption>' + esc(m.kind || '') + ' · ' + fmtShort(m.date) + '</figcaption></figure>';
+    }).join('');
+    return '<section class="card"><div class="grid">' + grid + '</div></section>';
+  }
+
+  function tabAppts(p) {
+    var list = apptsOf(p.id);
+    if (!list.length) return '<section class="card"><p class="empty">No appointments.</p></section>';
+    var rows = list.map(function (a) {
+      var d = a.at.slice(0, 10);
+      return '<li class="row"><div class="row-main"><div class="row-title">' + fmtLong(d) + '</div>' +
+        '<div class="row-sub">' + fmtTime(a.at.slice(11, 16)) + ' · ' + esc(a.status) + (a.note ? ' · ' + esc(a.note) : '') + '</div></div>' +
+        '<button class="mini danger" data-act="del-appt" data-id="' + a.id + '">Delete</button></li>';
+    }).join('');
+    return '<section class="card"><ul class="list">' + rows + '</ul></section>';
+  }
+
+  /* ============ appointments ============ */
+  function viewAppts() {
+    var d = S.apptDate;
+    var list = apptsOn(d);
+    var rows = list.length ? list.map(function (a) {
+      var p = patientById(a.patientId) || { name: '—', code: '' };
+      return '<li class="row"><div class="row-time">' + fmtTime(a.at.slice(11, 16)) + '</div>' +
+        '<a class="row-main" href="#/patient/' + a.patientId + '"><div class="row-title">' + esc(p.name) + '</div>' +
+        '<div class="row-sub">' + esc(a.status) + (a.note ? ' · ' + esc(a.note) : '') + '</div></a>' +
+        '<div class="row-actions">' +
+        '<button class="mini ok" data-act="appt-status" data-id="' + a.id + '" data-status="Attended">Attended</button>' +
+        '<button class="mini no" data-act="appt-status" data-id="' + a.id + '" data-status="No-show">No-show</button>' +
+        '</div></li>';
+    }).join('') : '<li class="empty">No appointments on this day</li>';
+
+    return '' +
+      '<header class="topbar"><div><h1>Appointments</h1><p class="sub">' + fmtLong(d) + '</p></div>' +
+      '<button class="fab-sm" data-act="new-appt" aria-label="New appointment">+</button></header>' +
+      '<div class="daybar">' +
+      '<button class="btn sm" data-act="day" data-d="-1">Previous day</button>' +
+      '<input type="date" id="apptDate" value="' + d + '">' +
+      '<button class="btn sm" data-act="day" data-d="1">Next day</button>' +
+      '</div>' +
+      '<section class="card"><ul class="list">' + rows + '</ul></section>' +
+      '<section class="card"><div class="card-head"><h2>Export to calendar</h2></div>' +
+      '<p class="muted">Exports upcoming appointments as a file that opens in the iPhone Calendar, with a reminder 30 minutes before each appointment.</p>' +
+      '<button class="btn" data-act="ics">Download calendar file</button></section>';
+  }
+
+  /* ============ settings ============ */
+  function fillStorageInfo() {
+    var elx = $('#storage-info');
+    if (!elx) return;
+    if (!navigator.storage || !navigator.storage.estimate) { elx.textContent = ''; return; }
+    navigator.storage.estimate().then(function (e) {
+      var mb = function (b) { return (b / 1048576).toFixed(1); };
+      elx.textContent = 'Used: ' + mb(e.usage || 0) + ' MB of ' + mb(e.quota || 0) + ' MB available.';
+    }).catch(function () { elx.textContent = ''; });
+  }
+
+  function viewSettings() {
+    return '' +
+      '<header class="topbar"><div><h1>Settings</h1></div></header>' +
+      '<section class="card">' +
+      '<div class="field"><label>Clinic name</label><input id="set-clinic" value="' + esc(S.settings.clinic) + '"></div>' +
+      '<div class="field"><label>Doctor name</label><input id="set-doctor" value="' + esc(S.settings.doctor) + '"></div>' +
+      '<div class="field"><label>Follow-up interval (days)</label><input id="set-interval" type="number" inputmode="numeric" value="' + esc(S.settings.interval) + '"></div>' +
+      '<div class="field"><label>Default appointment time</label><input id="set-apptTime" type="time" value="' + esc(S.settings.apptTime) + '"></div>' +
+      '<button class="btn primary" data-act="save-settings">Save</button>' +
+      '</section>' +
+      '<section class="card">' +
+      '<div class="card-head"><h2>Backup</h2></div>' +
+      '<p class="muted">All data is stored on this phone only. Make a backup regularly and save it to iCloud or your computer.</p>' +
+      '<div class="quick"><button class="btn" data-act="backup">Download backup</button>' +
+      '<label class="btn">Restore from backup<input id="restore" type="file" accept="application/json" hidden></label></div>' +
+      '<p class="muted" id="storage-info">Calculating…</p>' +
+      '</section>' +
+      '<section class="card">' +
+      '<div class="card-head"><h2>On iPhone</h2></div>' +
+      '<ol class="steps"><li>Open the link in Safari</li><li>Tap the Share button (the square with an arrow)</li><li>Choose "Add to Home Screen"</li></ol>' +
+      '<p class="muted">After that, open the app only from the Home Screen icon. If you open the same link in Safari you will see an empty copy, because iPhone keeps the data of each separately. If you entered data in Safari, make a backup and restore it inside the app.</p>' +
+      '</section>' +
+      '<section class="card"><div class="card-head"><h2>About</h2></div>' +
+      '<p class="muted">Ortho File, version 1.1. Patient data is stored on this device only.</p></section>';
+  }
+
+  /* ============ sheets (forms) ============ */
+  function openSheet(title, html) {
+    closeSheet();
+    var wrap = document.createElement('div');
+    wrap.className = 'sheet-wrap';
+    wrap.innerHTML = '<div class="sheet-backdrop" data-act="close-sheet"></div>' +
+      '<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-head"><h2>' + esc(title) + '</h2>' +
+      '<button class="icon-btn" data-act="close-sheet" aria-label="Close">✕</button></div>' +
+      '<div class="sheet-body">' + html + '</div></div>';
+    document.body.appendChild(wrap);
+    document.body.classList.add('locked');
+  }
+  function closeSheet() {
+    var w = $('.sheet-wrap');
+    if (w) w.remove();
+    document.body.classList.remove('locked');
+  }
+
+  var WIRES = ['', '0.014 NiTi', '0.016 NiTi', '0.018 NiTi', '0.016×0.022 NiTi', '0.017×0.025 NiTi', '0.019×0.025 NiTi', '0.016 SS', '0.018 SS', '0.017×0.025 SS', '0.019×0.025 SS', '0.021×0.025 SS', 'TMA 0.017×0.025', 'Reverse curve', 'Closing coil', '—'];
+  var PROCS = ['Wire change', 'Ligation', 'Deligation', 'Bracket bonding', 'Bands', 'Mini-screw', 'Elastics', 'Appliance removal', 'Retainer', 'X-ray', 'Impression', 'Cleaning'];
+
+  function wireField(id, label, val) {
+    return '<div class="field"><label>' + label + '</label>' +
+      '<input id="' + id + '" class="ltr" dir="ltr" list="wirelist" value="' + esc(val || '') + '" placeholder="0.016x0.022 NiTi" autocomplete="off"></div>';
+  }
+
+  function patientForm(p) {
+    p = p || {};
+    window.pendingAvatar = undefined;
+    var html = '' +
+      '<div class="av-pick"><div id="av-prev">' + avatarHTML(p, 'lg') + '</div><div class="av-btns">' +
+      '<button type="button" class="mini" data-act="pick-avatar">Choose photo</button>' +
+      '<button type="button" class="mini" data-act="clear-avatar">Remove photo</button></div></div>' +
+      '<datalist id="wirelist">' + WIRES.filter(Boolean).map(function (w) { return '<option value="' + esc(w) + '">'; }).join('') + '</datalist>' +
+      '<div class="field"><label>Name *</label><input id="f-name" value="' + esc(p.name) + '" autocomplete="off"></div>' +
+      '<div class="two">' +
+      '<div class="field"><label>Code</label><input id="f-code" value="' + esc(p.code) + '"></div>' +
+      '<div class="field"><label>Phone</label><input id="f-phone" type="tel" inputmode="tel" value="' + esc(p.phone) + '"></div>' +
+      '</div>' +
+      '<div class="two">' +
+      '<div class="field"><label>Sex</label><select id="f-sex"><option></option><option' + (p.sex === 'Female' ? ' selected' : '') + '>Female</option><option' + (p.sex === 'Male' ? ' selected' : '') + '>Male</option></select></div>' +
+      '<div class="field"><label>Date of birth</label><input id="f-birth" type="date" value="' + esc(p.birth) + '"></div>' +
+      '</div>' +
+      '<div class="two">' +
+      '<div class="field"><label>Treatment start</label><input id="f-start" type="date" value="' + esc(p.start || todayISO()) + '"></div>' +
+      '<div class="field"><label>Appliance type</label><select id="f-type">' + ['Fixed', 'Removable', 'Clear aligners', 'Other'].map(function (t) { return '<option' + (p.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
+      '</div>' +
+      '<div class="two">' +
+      '<div class="field"><label>Status</label><select id="f-status">' + ['Active', 'Follow-up', 'Completed'].map(function (t) { return '<option' + ((p.status || 'Active') === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>Follow-up interval (days)</label><input id="f-interval" type="number" inputmode="numeric" value="' + esc(p.interval || S.settings.interval) + '"></div>' +
+      '</div>' +
+      '<div class="field"><label>Diagnosis</label><textarea id="f-dx" rows="2">' + esc(p.dx) + '</textarea></div>' +
+      '<div class="field"><label>Medical history / allergies</label><textarea id="f-history" rows="2">' + esc(p.history) + '</textarea></div>' +
+      '<div class="field"><label>Notes</label><textarea id="f-notes" rows="2">' + esc(p.notes) + '</textarea></div>' +
+      '<div class="sheet-actions"><button class="btn primary" data-act="save-patient" data-id="' + esc(p.id || '') + '">Save</button>' +
+      '<button class="btn" data-act="close-sheet">Cancel</button></div>';
+    return html;
+  }
+
+  function visitForm(p, v) {
+    v = v || {};
+    var procs = v.procedures || [];
+    return '' +
+      '<div class="field"><label>Date</label><input id="v-date" type="date" value="' + esc(v.date || todayISO()) + '"></div>' +
+      '<div class="two">' + wireField('v-upper', 'Upper wire', v.upper) + wireField('v-lower', 'Lower wire', v.lower) + '</div>' +
+      '<div class="field"><label>Procedures</label><div class="chips wrap">' +
+      PROCS.map(function (x) {
+        return '<button type="button" class="chip' + (procs.indexOf(x) > -1 ? ' on' : '') + '" data-act="toggle-proc" data-v="' + x + '">' + x + '</button>';
+      }).join('') + '</div></div>' +
+      '<div class="field"><label>Visit notes</label><textarea id="v-notes" rows="3">' + esc(v.notes) + '</textarea></div>' +
+      '<div class="field"><label>Next appointment</label><input id="v-next" type="date" value="' + esc(v.nextDate || '') + '"></div>' +
+      '<div class="sheet-actions"><button class="btn primary" data-act="save-visit" data-id="' + esc(p.id) + '" data-vid="' + esc(v.id || '') + '">Save</button>' +
+      '<button class="btn" data-act="close-sheet">Cancel</button></div>';
+  }
+
+  function apptForm(p, a) {
+    a = a || {};
+    var options = S.patients.slice().sort(function (x, y) { return AR.compare(x.name || '', y.name || ''); })
+      .map(function (x) { return '<option value="' + x.id + '"' + (x.id === (a.patientId || (p && p.id)) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+    return '' +
+      '<div class="field"><label>Patient</label><select id="a-patient">' + options + '</select></div>' +
+      '<div class="two">' +
+      '<div class="field"><label>Date</label><input id="a-date" type="date" value="' + esc(a.at ? a.at.slice(0, 10) : S.apptDate) + '"></div>' +
+      '<div class="field"><label>Time</label><input id="a-time" type="time" value="' + esc(a.at ? a.at.slice(11, 16) : (S.settings.apptTime || '16:00')) + '"></div>' +
+      '</div>' +
+      '<div class="field"><label>Note</label><input id="a-note" value="' + esc(a.note) + '" placeholder="e.g. Wire change"></div>' +
+      '<div class="sheet-actions"><button class="btn primary" data-act="save-appt" data-id="' + esc(a.id || '') + '">Save</button>' +
+      '<button class="btn" data-act="close-sheet">Cancel</button></div>';
+  }
+
+  /* ============ media ============ */
+  function pickPhoto(pid) {
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.multiple = true;
+    inp.onchange = function () {
+      var files = Array.prototype.slice.call(inp.files || []);
+      if (!files.length) return;
+      var kind = promptKind();
+      var chain = Promise.resolve();
+      files.forEach(function (f) {
+        chain = chain.then(function () { return addPhoto(pid, f, kind); });
+      });
+      chain.then(function () { toast('Added'); route(); }).catch(function (e) { toast('Failed to upload photo'); console.error(e); });
+    };
+    inp.click();
+  }
+  function promptKind() {
+    var k = window.promptKindValue;
+    return k || 'Photo';
+  }
+
+  function addPhoto(pid, file, kind) {
+    return compress(file, 1600, 0.82).then(function (full) {
+      return compress(file, 400, 0.7).then(function (thumb) {
+        var m = {
+          id: uid(), patientId: pid, date: todayISO(), kind: kind, note: '',
+          blob: full, thumb: thumb, type: 'image/jpeg'
+        };
+        return DB.put('media', m).then(function () {
+          S.mediaCache[pid] = (S.mediaCache[pid] || []).concat([m]);
+        });
+      });
+    });
+  }
+
+  function compress(file, maxSide, quality) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var scale = Math.min(1, maxSide / Math.max(w, h));
+        var cw = Math.round(w * scale), ch = Math.round(h * scale);
+        var c = document.createElement('canvas');
+        c.width = cw; c.height = ch;
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(img, 0, 0, cw, ch);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/jpeg', quality);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('img')); };
+      img.src = url;
+    });
+  }
+
+  function loadMedia(pid) {
+    if (S.mediaCache[pid]) return Promise.resolve(S.mediaCache[pid]);
+    return DB.byIndex('media', 'patientId', pid).then(function (list) {
+      S.mediaCache[pid] = list;
+      return list;
+    });
+  }
+
+  function openPhoto(mid, pid) {
+    var list = S.mediaCache[pid] || [];
+    var m = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === mid) m = list[i];
+    if (!m) return;
+    var src = objUrl(m.blob, 'f' + m.id);
+    openSheet(m.kind + ' · ' + fmtShort(m.date),
+      '<img class="big-photo" src="' + src + '" alt="">' +
+      '<div class="sheet-actions"><button class="btn danger" data-act="del-photo" data-id="' + m.id + '" data-pid="' + pid + '">Delete photo</button>' +
+      '<button class="btn" data-act="close-sheet">Close</button></div>');
+  }
+
+  /* ============ backup ============ */
+  function blobToB64(b) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res(String(fr.result).split(',')[1] || ''); };
+      fr.onerror = rej;
+      fr.readAsDataURL(b);
+    });
+  }
+  function b64ToBlob(b64, type) {
+    var bin = atob(b64);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: type || 'image/jpeg' });
+  }
+  function download(name, text, mime) {
+    var blob = new Blob([text], { type: mime || 'application/json;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+  function exportBackup() {
+    toast('Preparing…');
+    DB.all('media').then(function (media) {
+      var jobs = media.map(function (m) {
+        return blobToB64(m.blob).then(function (b) {
+          return { id: m.id, patientId: m.patientId, date: m.date, kind: m.kind, note: m.note, type: m.type, blob: b };
+        });
+      });
+      return Promise.all(jobs);
+    }).then(function (mediaOut) {
+      var data = {
+        v: 1, at: new Date().toISOString(),
+        patients: S.patients, visits: S.visits, appointments: S.appointments,
+        settings: S.settings, media: mediaOut
+      };
+      download('ortho-backup-' + todayISO() + '.json', JSON.stringify(data));
+      toast('Backup downloaded');
+    }).catch(function (e) { console.error(e); toast('Backup failed'); });
+  }
+  function importBackup(file) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var data = JSON.parse(fr.result);
+        if (!data || !data.patients) throw new Error('bad');
+        if (!confirm('This will replace all current data with this backup. Are you sure?')) return;
+        Promise.all([DB.clear('patients'), DB.clear('visits'), DB.clear('appointments'), DB.clear('media')])
+          .then(function () {
+            var media = (data.media || []).map(function (m) {
+              return { id: m.id, patientId: m.patientId, date: m.date, kind: m.kind, note: m.note, type: m.type, blob: b64ToBlob(m.blob, m.type) };
+            });
+            return Promise.all([
+              DB.bulkPut('patients', data.patients || []),
+              DB.bulkPut('visits', data.visits || []),
+              DB.bulkPut('appointments', data.appointments || []),
+              DB.bulkPut('media', media)
+            ]);
+          })
+          .then(function () {
+            S.patients = data.patients || [];
+            S.visits = data.visits || [];
+            S.appointments = data.appointments || [];
+            S.settings = Object.assign(S.settings, data.settings || {});
+            S.mediaCache = {};
+            return saveSettings();
+          })
+          .then(function () { toast('Restored'); go('#/'); route(); })
+          .catch(function (e) { console.error(e); toast('Restore failed'); });
+      } catch (e) { toast('Invalid file'); }
+    };
+    fr.readAsText(file);
+  }
+
+  /* ============ ics ============ */
+  function icsEscape(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  function stampUTC() {
+    var d = new Date();
+    return d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) + 'T' + pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + pad2(d.getUTCSeconds()) + 'Z';
+  }
+  function exportICS() {
+    var t = todayISO();
+    var list = S.appointments.filter(function (a) { return a.status === 'Booked' && a.at.slice(0, 10) >= t; })
+      .sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+    if (!list.length) { toast('No upcoming appointments'); return; }
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ortho Files//EN//EN', 'CALSCALE:GREGORIAN',
+      'X-WR-CALNAME:' + icsEscape('Appointments - ' + (S.settings.clinic || 'Ortho'))];
+    list.forEach(function (a) {
+      var p = patientById(a.patientId) || { name: 'Patient', phone: '' };
+      var dt = a.at.replace(/[-:]/g, '') + '00';
+      lines.push('BEGIN:VEVENT');
+      lines.push('UID:' + a.id + '@ortho-files');
+      lines.push('DTSTAMP:' + stampUTC());
+      lines.push('DTSTART:' + dt);
+      lines.push('DURATION:PT30M');
+      lines.push('SUMMARY:' + icsEscape(p.name + ' - ' + (a.note || 'Orthodontics')));
+      if (p.phone) lines.push('DESCRIPTION:' + icsEscape(p.phone));
+      lines.push('BEGIN:VALARM');
+      lines.push('TRIGGER:-PT30M');
+      lines.push('ACTION:DISPLAY');
+      lines.push('DESCRIPTION:' + icsEscape('Appointment: ' + p.name));
+      lines.push('END:VALARM');
+      lines.push('END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    download('ortho-appointments.ics', lines.join('\r\n'), 'text/calendar;charset=utf-8');
+    toast('Open the file to add it to Calendar');
+  }
+
+  /* ============ mutations ============ */
+  function savePatient(id) {
+    var name = $('#f-name').value.trim();
+    if (!name) { toast('Enter a name'); return; }
+    var p = id ? patientById(id) : null;
+    var now = new Date().toISOString();
+    var obj = p ? Object.assign({}, p) : { id: uid(), createdAt: now };
+    obj.name = name;
+    obj.code = $('#f-code').value.trim();
+    obj.phone = $('#f-phone').value.trim();
+    obj.sex = $('#f-sex').value;
+    obj.birth = $('#f-birth').value;
+    obj.start = $('#f-start').value;
+    obj.type = $('#f-type').value;
+    obj.status = $('#f-status').value;
+    obj.interval = Number($('#f-interval').value) || S.settings.interval;
+    obj.dx = $('#f-dx').value.trim();
+    obj.history = $('#f-history').value.trim();
+    obj.notes = $('#f-notes').value.trim();
+    obj.updatedAt = now;
+    if (window.pendingAvatar !== undefined) { if (window.pendingAvatar) obj.avatar = window.pendingAvatar; else delete obj.avatar; }
+    window.pendingAvatar = undefined;
+    DB.put('patients', obj).then(function () {
+      var i = -1;
+      S.patients.forEach(function (x, k) { if (x.id === obj.id) i = k; });
+      if (i > -1) S.patients[i] = obj; else S.patients.push(obj);
+      closeSheet();
+      toast(p ? 'Updated' : 'Patient added');
+      if (!p) go('#/patient/' + obj.id); else route();
+    });
+  }
+
+  function saveVisit(pid, vid) {
+    var v = vid ? S.visits.filter(function (x) { return x.id === vid; })[0] : null;
+    var obj = v ? Object.assign({}, v) : { id: uid(), patientId: pid, createdAt: new Date().toISOString() };
+    obj.date = $('#v-date').value || todayISO();
+    obj.upper = $('#v-upper').value.trim();
+    obj.lower = $('#v-lower').value.trim();
+    obj.procedures = $$('.sheet .chip.on').map(function (b) { return b.getAttribute('data-v'); });
+    obj.notes = $('#v-notes').value.trim();
+    obj.nextDate = $('#v-next').value || '';
+    DB.put('visits', obj).then(function () {
+      var i = -1;
+      S.visits.forEach(function (x, k) { if (x.id === obj.id) i = k; });
+      if (i > -1) S.visits[i] = obj; else S.visits.push(obj);
+      closeSheet();
+      toast('Visit saved');
+      S.tab = 'visits';
+      route();
+    });
+  }
+
+  function saveAppt(id) {
+    var a = id ? S.appointments.filter(function (x) { return x.id === id; })[0] : null;
+    var obj = a ? Object.assign({}, a) : { id: uid(), status: 'Booked' };
+    obj.patientId = $('#a-patient').value;
+    obj.at = $('#a-date').value + 'T' + ($('#a-time').value || '10:00');
+    obj.note = $('#a-note').value.trim();
+    if (!obj.patientId) { toast('Choose a patient'); return; }
+    DB.put('appointments', obj).then(function () {
+      var i = -1;
+      S.appointments.forEach(function (x, k) { if (x.id === obj.id) i = k; });
+      if (i > -1) S.appointments[i] = obj; else S.appointments.push(obj);
+      closeSheet();
+      toast('Appointment saved');
+      route();
+    });
+  }
+
+  function setApptStatus(id, status) {
+    var a = S.appointments.filter(function (x) { return x.id === id; })[0];
+    if (!a) return;
+    a.status = status;
+    DB.put('appointments', a).then(function () { toast(status); route(); });
+  }
+
+  function delVisit(id) {
+    if (!confirm('Delete this visit?')) return;
+    DB.del('visits', id).then(function () {
+      S.visits = S.visits.filter(function (x) { return x.id !== id; });
+      toast('Deleted'); route();
+    });
+  }
+  function delAppt(id) {
+    if (!confirm('Delete this appointment?')) return;
+    DB.del('appointments', id).then(function () {
+      S.appointments = S.appointments.filter(function (x) { return x.id !== id; });
+      toast('Deleted'); route();
+    });
+  }
+  function delPhoto(id, pid) {
+    if (!confirm('Delete this photo?')) return;
+    DB.del('media', id).then(function () {
+      S.mediaCache[pid] = (S.mediaCache[pid] || []).filter(function (x) { return x.id !== id; });
+      closeSheet(); toast('Deleted'); route();
+    });
+  }
+
+  /* ============ events ============ */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-act]');
+    if (!t) return;
+    var act = t.getAttribute('data-act');
+    var id = t.getAttribute('data-id');
+    var v = t.getAttribute('data-v');
+
+    if (act === 'close-sheet') { closeSheet(); return; }
+    if (act === 'new-patient') { openSheet('New patient', patientForm(null)); return; }
+    if (act === 'edit-patient') { var p = patientById(id); if (p) openSheet('Edit patient', patientForm(p)); return; }
+    if (act === 'pick-avatar') { pickAvatar(); return; }
+    if (act === 'clear-avatar') {
+      window.pendingAvatar = '';
+      var pv = document.getElementById('av-prev'), nm = document.getElementById('f-name');
+      if (pv) pv.innerHTML = avatarHTML({ name: nm ? nm.value : '' }, 'lg');
+      return;
+    }
+    if (act === 'save-patient') { savePatient(id); return; }
+    if (act === 'new-visit') { var pv = patientById(id); if (pv) openSheet('New visit', visitForm(pv, null)); return; }
+    if (act === 'edit-visit') {
+      var vv = S.visits.filter(function (x) { return x.id === id; })[0];
+      if (vv) openSheet('Edit visit', visitForm(patientById(vv.patientId), vv));
+      return;
+    }
+    if (act === 'save-visit') { saveVisit(id, t.getAttribute('data-vid')); return; }
+    if (act === 'del-visit') { delVisit(id); return; }
+    if (act === 'new-appt') { openSheet('New appointment', apptForm(id ? patientById(id) : null, null)); return; }
+    if (act === 'save-appt') { saveAppt(id); return; }
+    if (act === 'del-appt') { delAppt(id); return; }
+    if (act === 'appt-status') { setApptStatus(id, t.getAttribute('data-status')); return; }
+    if (act === 'quick-appt') {
+      var pq = patientById(id);
+      openSheet('New appointment', apptForm(pq, { patientId: id, at: todayISO() + 'T' + (S.settings.apptTime || '16:00') }));
+      return;
+    }
+    if (act === 'tab') { S.tab = v; route(); return; }
+    if (act === 'filter') { S.filter = v; render({ name: 'patients' }); return; }
+    if (act === 'toggle-proc') { t.classList.toggle('on'); return; }
+    if (act === 'add-photo') {
+      var pid = id;
+      openSheet('Add photo or X-ray', '<div class="chips wrap" id="kinds">' +
+        ['Intraoral photo', 'Extraoral photo', 'Panoramic', 'Cephalometric', 'CBCT', 'Other'].map(function (k, i) {
+          return '<button type="button" class="chip' + (i === 0 ? ' on' : '') + '" data-act="pick-kind" data-v="' + k + '">' + k + '</button>';
+        }).join('') + '</div>' +
+        '<div class="sheet-actions"><button class="btn primary" data-act="do-add-photo" data-id="' + pid + '">Choose photos</button>' +
+        '<button class="btn" data-act="close-sheet">Cancel</button></div>');
+      return;
+    }
+    if (act === 'pick-kind') {
+      $$('#kinds .chip').forEach(function (b) { b.classList.remove('on'); });
+      t.classList.add('on');
+      return;
+    }
+    if (act === 'do-add-photo') {
+      var kindEl = $('#kinds .chip.on');
+      window.promptKindValue = kindEl ? kindEl.getAttribute('data-v') : 'Photo';
+      var pid2 = id;
+      closeSheet();
+      setTimeout(function () { pickPhoto(pid2); }, 120);
+      return;
+    }
+    if (act === 'open-photo') { openPhoto(id, t.getAttribute('data-pid')); return; }
+    if (act === 'del-photo') { delPhoto(id, t.getAttribute('data-pid')); return; }
+    if (act === 'day') {
+      S.apptDate = addDays(S.apptDate, Number(t.getAttribute('data-d')));
+      render({ name: 'appts' });
+      return;
+    }
+    if (act === 'ics') { exportICS(); return; }
+    if (act === 'backup') { exportBackup(); return; }
+    if (act === 'save-settings') {
+      S.settings.clinic = $('#set-clinic').value.trim() || 'Ortho Clinic';
+      S.settings.doctor = $('#set-doctor').value.trim();
+      S.settings.interval = Number($('#set-interval').value) || 28;
+      S.settings.apptTime = $('#set-apptTime').value || '16:00';
+      saveSettings().then(function () { toast('Saved'); });
+      return;
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'q') {
+      S.q = e.target.value;
+      var pos = e.target.selectionStart;
+      render({ name: 'patients' });
+      var q = $('#q');
+      if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (err) {} }
+      return;
+    }
+    if (e.target.id === 'apptDate') { S.apptDate = e.target.value; render({ name: 'appts' }); return; }
+  });
+
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'restore' && e.target.files && e.target.files[0]) {
+      importBackup(e.target.files[0]);
+    }
+  });
+
+  /* route hook for media loading */
+  var origRoute = route;
+  route = function () {
+    var h = (location.hash || '#/').replace(/^#/, '');
+    var parts = h.split('/').filter(Boolean);
+    if (parts[0] === 'patient' && parts[1]) {
+      var pid = parts[1];
+      if (!S.mediaCache[pid]) {
+        loadMedia(pid).then(function () {
+          if (S.tab === 'photos') origRoute();
+        });
+      }
+    }
+    origRoute();
+  };
+
+  boot();
+})();
