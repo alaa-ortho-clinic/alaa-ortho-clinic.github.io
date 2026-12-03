@@ -156,7 +156,7 @@
   function saveSettings() { return DB.put('settings', S.settings, 'app').catch(function () {}); }
 
   /* ============ language & theme ============ */
-  var AR_TXT = {"Home": "الرئيسية", "Patients": "المرضى", "Appointments": "المواعيد", "Settings": "الإعدادات", "Attended": "حضر", "No-show": "لم يحضر", "Booked": "محجوز", "Cancelled": "ملغي", "No appointments today": "لا توجد مواعيد اليوم", "Overdue by ": "متأخر بـ ", " day": " يوم", " days": " يوم", "Due today": "مستحق اليوم", "Book": "حجز", "Nobody is due": "لا يوجد مستحقون للمتابعة", "Get started": "ابدأ", "Add your first patient, then record visits, appointments and photos.": "أضف أول مريض، ثم سجّل الزيارات والمواعيد والصور.", "Add first patient": "أضف أول مريض", "Appointments today": "مواعيد اليوم", "All": "الكل", "Due for follow-up": "مستحقون للمتابعة", "In treatment": "تحت العلاج", "Today": "اليوم", " patient": " مريض", " patients": " مرضى", "Search by name, phone or code": "ابحث بالاسم أو التليفون أو الكود", "No results": "لا توجد نتائج", "Last visit ": "آخر زيارة ", "No visits": "لا توجد زيارات", "Active": "نشط", "Follow-up": "متابعة", "Completed": "منتهي", "Visits": "الزيارات", "Plan": "الخطة", "Info": "البيانات", "Photos & X-rays": "الصور والأشعة", "Hygiene": "العناية بالفم", "New visit": "زيارة جديدة", "Appointment": "موعد", "Photo": "صورة", "Patient not found.": "المريض غير موجود.", "Back": "رجوع", "No visits recorded. Tap \"New visit\".": "لا توجد زيارات مسجلة. اضغط \"زيارة جديدة\".", "Next visit": "الزيارة القادمة", "Next: ": "القادمة: ", "Upper: ": "علوي: ", "Lower: ": "سفلي: ", "Next visit plan": "خطة الزيارة القادمة", "Add photos": "أضف صور", "Edit": "تعديل", "Delete": "حذف", "Oral hygiene: ": "العناية بالفم: ", "On time": "في الموعد", "Late": "متأخر", "Broken brackets: ": "براكتس مكسورة: ", "Appliance: ": "الجهاز: ", "Code": "الكود", "Phone": "التليفون", "Sex": "النوع", "Date of birth": "تاريخ الميلاد", "Treatment start": "بداية العلاج", "Appliance type": "نوع الجهاز", "Functional appliance": "الجهاز الوظيفي", "Status": "الحالة", "Diagnosis": "التشخيص", "Medical history": "التاريخ المرضي", "Notes": "ملاحظات", "Edit info": "تعديل البيانات", "Female": "أنثى", "Male": "ذكر", "Fixed": "ثابت", "Removable": "متحرك", "Clear aligners": "تراكيب شفافة", "Other": "أخرى", "No photos or X-rays. Tap \"Photo\" to add.": "لا توجد صور أو أشعة. اضغط \"صورة\" للإضافة.", "Loading…": "جاري التحميل…", "Extra-oral photos": "صور خارج الفم", "Intra-oral photos": "صور داخل الفم", "Radiographs (X-rays)": "الأشعة", "Analysis": "التحاليل", "Extraoral photo": "صورة خارج الفم", "Intraoral photo": "صورة داخل الفم", "Panoramic": "بانوراما", "Cephalometric": "سيفالومترية", "Cephalometric analysis": "تحليل سيفالومتري", "Model analysis": "تحليل النماذج", "Facial analysis": "تحليل الوجه", "No appointments.": "لا توجد مواعيد.", "Summary": "ملخص", "Oral hygiene (latest)": "العناية بالفم (آخر زيارة)", "Appointment time": "الالتزام بالمواعيد", "Breaks brackets": "يكسر البراكتس", "None recorded": "لا يوجد", "Teeth affected": "الأسنان المتأثرة", "Visit history": "سجل الزيارات", "No hygiene or bracket records yet. They are filled in each visit.": "لا توجد سجلات للعناية بالفم أو البراكتس بعد. تُملأ في كل زيارة.", "Yes, in ": "نعم، في ", " visit(s)": " زيارة", "On time in ": "في الموعد ", " of ": " من ", " visits": " زيارة", "Good": "جيدة", "Fair": "متوسطة", "Poor": "ضعيفة", "Central incisor": "قاطع مركزي", "Lateral incisor": "قاطع جانبي", "Canine": "ناب", "1st premolar": "ضاحك أول", "2nd premolar": "ضاحك ثاني", "1st molar": "طاحن أول", "2nd molar": "طاحن ثاني", "3rd molar (wisdom)": "ضرس العقل", "Upper Right": "العلوي الأيمن", "Upper Left": "العلوي الأيسر", "Lower Left": "السفلي الأيسر", "Lower Right": "السفلي الأيمن", "Objectives": "الأهداف", "Treatment objectives": "أهداف العلاج", "Estimated duration (months)": "المدة المتوقعة (بالشهور)", "Extraction": "الخلع", "Teeth to extract (tap to select)": "الأسنان المطلوب خلعها (اضغط للاختيار)", "Extraction pattern / notes": "نمط الخلع / ملاحظات", "IPR": "التقليل بين الأسنان (IPR)", "IPR details": "تفاصيل الـ IPR", "Anchorage": "الثبات (Anchorage)", "Overall anchorage": "الثبات الكلي", "Anchorage: Upper Right": "الثبات: علوي أيمن", "Anchorage: Upper Left": "الثبات: علوي أيسر", "Anchorage: Lower Right": "الثبات: سفلي أيمن", "Anchorage: Lower Left": "الثبات: سفلي أيسر", "Mini-screws": "ميني سكرو", "Mini-screw sites / details": "أماكن الميني سكرو / تفاصيل", "Appliance": "الجهاز", "Other appliances (type, if any)": "أجهزة أخرى (النوع إن وجد)", "Bracket company": "شركة البراكتس", "Bracket brand / system": "ماركة / نظام البراكتس", "Bracket type": "نوع البراكت", "Slot size": "حجم السلوت", "Prescription": "الوصفة (Prescription)", "Upper bonding (teeth, direct/indirect, adhesive)": "تركيب البراكتس العلوية", "Lower bonding (teeth, direct/indirect, adhesive)": "تركيب البراكتس السفلية", "Upper wire sequence (pick wires in order)": "تسلسل الأسلاك العلوية (اختر بالترتيب)", "Lower wire sequence (pick wires in order)": "تسلسل الأسلاك السفلية (اختر بالترتيب)", "Wire sequence notes": "ملاحظات تسلسل الأسلاك", "Mechanics": "الميكانيكا", "Expansion": "التوسيع", "Distalization / molar correction": "تحريك الأضراس للخلف / تصحيحها", "Space closure": "غلق الفراغات", "Elastics": "المطاطات", "Other auxiliaries": "أجزاء مساعدة أخرى", "Finishing and retention": "الإنهاء والتثبيت", "Retention plan": "خطة التثبيت", "Other plan notes": "ملاحظات أخرى للخطة", "Yes": "نعم", "No": "لا", "Not decided": "لم يُحدد", "No treatment plan yet. Tap \"Edit plan\".": "لا توجد خطة علاج بعد. اضغط \"تعديل الخطة\".", "Edit plan": "تعديل الخطة", "Treatment plan": "خطة العلاج", "Name *": "الاسم *", "Medical history / allergies": "التاريخ المرضي / الحساسية", "Follow-up interval (days)": "مدة المتابعة (بالأيام)", "Choose photo": "اختر صورة", "Remove photo": "إزالة الصورة", "New patient": "مريض جديد", "Edit patient": "تعديل المريض", "Save": "حفظ", "Cancel": "إلغاء", "Date": "التاريخ", "Upper wire": "السلك العلوي", "Lower wire": "السلك السفلي", "Procedures": "الإجراءات", "Oral hygiene": "العناية بالفم", "Kept appointment time": "الالتزام بالموعد", "Broken brackets (tap the teeth)": "البراكتس المكسورة (اضغط على الأسنان)", "Appliance placed (type, if any)": "الجهاز المركّب (النوع إن وجد)", "Visit notes": "ملاحظات الزيارة", "Photos for this visit": "صور هذه الزيارة", "Next appointment": "الموعد القادم", "Plan for next visit (what to do)": "خطة الزيارة القادمة (المطلوب عمله)", "Edit visit": "تعديل الزيارة", "No new photos selected": "لم يتم اختيار صور", "Wire change": "تغيير سلك", "Ligation": "ربط", "Deligation": "فك ربط", "Bracket bonding upper": "تركيب براكتس علوي", "Bracket bonding lower": "تركيب براكتس سفلي", "Bands": "حلقات", "Mini-screw": "ميني سكرو", "Appliance placement": "تركيب جهاز", "Appliance removal": "إزالة جهاز", "Retainer": "مثبت", "X-ray": "أشعة", "Impression": "طبعة", "Cleaning": "تنظيف", "Patient": "المريض", "Time": "الوقت", "Note": "ملاحظة", "New appointment": "موعد جديد", "e.g. Wire change": "مثال: تغيير سلك", "Previous day": "اليوم السابق", "Next day": "اليوم التالي", "No appointments on this day": "لا توجد مواعيد في هذا اليوم", "Export to calendar": "تصدير إلى التقويم", "Download calendar file": "تحميل ملف التقويم", "Exports upcoming appointments as a file that opens in the iPhone Calendar, with a reminder 30 minutes before each appointment.": "يصدّر المواعيد القادمة في ملف يفتح في تقويم الآيفون، مع تذكير قبل كل موعد بـ 30 دقيقة.", "Clinic name": "اسم العيادة", "Doctor name": "اسم الدكتور", "Default appointment time": "وقت الموعد الافتراضي", "Backup": "النسخ الاحتياطي", "Download backup": "تحميل نسخة احتياطية", "Restore from backup": "استرجاع من نسخة احتياطية", "Calculating…": "جاري الحساب…", "All data is stored on this phone only. Make a backup regularly and save it to iCloud or your computer.": "كل البيانات محفوظة على هذا التليفون فقط. اعمل نسخة احتياطية بانتظام واحفظها في iCloud أو على الكمبيوتر.", "Restoring checks the whole file first. If anything is wrong with it, nothing on this phone changes.": "الاسترجاع يفحص الملف كله أولًا. لو فيه أي مشكلة، لا يتغير شيء على التليفون.", "On iPhone": "على الآيفون", "About": "حول التطبيق", "Language": "اللغة", "Theme": "المظهر", "Light": "فاتح", "Dark": "داكن", "Plan saved": "تم حفظ الخطة", "Updated": "تم التحديث", "Patient added": "تمت إضافة المريض", "Enter a name": "اكتب الاسم", "Visit saved": "تم حفظ الزيارة", "Appointment saved": "تم حفظ الموعد", "Choose a patient": "اختر مريضًا", "Deleted": "تم الحذف", "Saved": "تم الحفظ", "Added": "تمت الإضافة", "Failed to upload photo": "فشل رفع الصورة", "Failed to load photo": "فشل تحميل الصورة", "Delete this visit?": "حذف هذه الزيارة؟", "Delete this appointment?": "حذف هذا الموعد؟", "Delete this photo?": "حذف هذه الصورة؟", "Some photos failed": "بعض الصور فشلت", " photo(s) will be saved with this visit": " صورة ستحفظ مع هذه الزيارة", "Add photos to this visit": "أضف صورًا لهذه الزيارة", "Add photo or X-ray": "إضافة صورة أو أشعة", "Choose photos": "اختر الصور", "Delete photo": "حذف الصورة", "Close": "إغلاق", "Open the file to add it to Calendar": "افتح الملف لإضافته إلى التقويم", "Preparing…": "جاري التجهيز…", "Backup downloaded": "تم تحميل النسخة الاحتياطية", "Backup failed": "فشل النسخ الاحتياطي", "Restoring…": "جاري الاسترجاع…", "Restored": "تم الاسترجاع", "Undo": "تراجع", "Previous data is back": "عادت البيانات السابقة", "Undo failed, nothing was changed": "فشل التراجع، لم يتغير شيء", "Restore failed. Nothing was changed.": "فشل الاسترجاع. لم يتغير شيء.", "Could not read the file": "تعذر قراءة الملف", "The file is empty": "الملف فارغ", "Not a backup file (it is not valid JSON)": "ليس ملف نسخة احتياطية (ليس JSON صالحًا)", "Undoing\u2026": "\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u0631\u0627\u062c\u0639\u2026", "Nothing to undo": "لا يوجد شيء للتراجع", "— Choose wire —": "— اختر السلك —", "No wires added yet": "لم تُضف أسلاك بعد", "Add": "إضافة", "Due next week": "مستحقون الأسبوع القادم", "Used: ": "المستخدم: ", " MB of ": " ميجا من ", " MB available.": " ميجا متاحة.", "Ortho File, version 1.4. Patient data is stored on this device only.": "Ortho File، الإصدار 1.4. بيانات المرضى محفوظة على هذا الجهاز فقط.", "After that, open the app only from the Home Screen icon. If you open the same link in Safari you will see an empty copy, because iPhone keeps the data of each separately. If you entered data in Safari, make a backup and restore it inside the app.": "بعدها افتح التطبيق من أيقونة الشاشة الرئيسية فقط. لو فتحت نفس اللينك في Safari هتشوف نسخة فاضية، لأن الآيفون يحفظ بيانات كل واحد على حدة. لو أدخلت بيانات في Safari، اعمل نسخة احتياطية واسترجعها داخل التطبيق.", "Problems": "المشاكل", "Problem list": "قائمة المشاكل", "Add problem": "أضف مشكلة", "Describe the problem…": "صف المشكلة…", "No problems recorded. Add the first one above.": "لا توجد مشاكل مسجلة. أضف أول مشكلة بالأعلى.", "Skeletal AP": "سكيليتال أمامي/خلفي (AP)", "Skeletal vertical": "سكيليتال رأسي (V)", "Skeletal transverse": "سكيليتال عرضي (T)", "Chief complaint": "شكوى المريض", "Dental": "دينتال (سني)", "Soft tissue": "الأنسجة الرخوة", "TMJ": "المفصل الصدغي TMJ", "Problem deleted": "تم حذف المشكلة", "Problem added": "تمت إضافة المشكلة", };
+  var AR_TXT = {"Home": "الرئيسية", "Patients": "المرضى", "Appointments": "المواعيد", "Settings": "الإعدادات", "Attended": "حضر", "No-show": "لم يحضر", "Booked": "محجوز", "Cancelled": "ملغي", "No appointments today": "لا توجد مواعيد اليوم", "Overdue by ": "متأخر بـ ", " day": " يوم", " days": " يوم", "Due today": "مستحق اليوم", "Book": "حجز", "Nobody is due": "لا يوجد مستحقون للمتابعة", "Get started": "ابدأ", "Add your first patient, then record visits, appointments and photos.": "أضف أول مريض، ثم سجّل الزيارات والمواعيد والصور.", "Add first patient": "أضف أول مريض", "Appointments today": "مواعيد اليوم", "All": "الكل", "Due for follow-up": "مستحقون للمتابعة", "In treatment": "تحت العلاج", "Today": "اليوم", " patient": " مريض", " patients": " مرضى", "Search by name, phone or code": "ابحث بالاسم أو التليفون أو الكود", "No results": "لا توجد نتائج", "Last visit ": "آخر زيارة ", "No visits": "لا توجد زيارات", "Active": "نشط", "Follow-up": "متابعة", "Completed": "منتهي", "Visits": "الزيارات", "Plan": "الخطة", "Info": "البيانات", "Photos & X-rays": "الصور والأشعة", "Hygiene": "العناية بالفم", "New visit": "زيارة جديدة", "Appointment": "موعد", "Photo": "صورة", "Patient not found.": "المريض غير موجود.", "Back": "رجوع", "No visits recorded. Tap \"New visit\".": "لا توجد زيارات مسجلة. اضغط \"زيارة جديدة\".", "Next visit": "الزيارة القادمة", "Next: ": "القادمة: ", "Upper: ": "علوي: ", "Lower: ": "سفلي: ", "Next visit plan": "خطة الزيارة القادمة", "Add photos": "أضف صور", "Edit": "تعديل", "Delete": "حذف", "Oral hygiene: ": "العناية بالفم: ", "On time": "في الموعد", "Late": "متأخر", "Broken brackets: ": "براكتس مكسورة: ", "Appliance: ": "الجهاز: ", "Code": "الكود", "Phone": "التليفون", "Sex": "النوع", "Date of birth": "تاريخ الميلاد", "Treatment start": "بداية العلاج", "Appliance type": "نوع الجهاز", "Functional appliance": "الجهاز الوظيفي", "Status": "الحالة", "Diagnosis": "التشخيص", "Medical history": "التاريخ المرضي", "Notes": "ملاحظات", "Edit info": "تعديل البيانات", "Female": "أنثى", "Male": "ذكر", "Fixed": "ثابت", "Removable": "متحرك", "Clear aligners": "تراكيب شفافة", "Other": "أخرى", "No photos or X-rays. Tap \"Photo\" to add.": "لا توجد صور أو أشعة. اضغط \"صورة\" للإضافة.", "Loading…": "جاري التحميل…", "Extra-oral photos": "صور خارج الفم", "Intra-oral photos": "صور داخل الفم", "Radiographs (X-rays)": "الأشعة", "Analysis": "التحاليل", "Extraoral photo": "صورة خارج الفم", "Intraoral photo": "صورة داخل الفم", "Panoramic": "بانوراما", "Cephalometric": "سيفالومترية", "Cephalometric analysis": "تحليل سيفالومتري", "Model analysis": "تحليل النماذج", "Facial analysis": "تحليل الوجه", "No appointments.": "لا توجد مواعيد.", "Summary": "ملخص", "Oral hygiene (latest)": "العناية بالفم (آخر زيارة)", "Appointment time": "الالتزام بالمواعيد", "Breaks brackets": "يكسر البراكتس", "None recorded": "لا يوجد", "Teeth affected": "الأسنان المتأثرة", "Visit history": "سجل الزيارات", "No hygiene or bracket records yet. They are filled in each visit.": "لا توجد سجلات للعناية بالفم أو البراكتس بعد. تُملأ في كل زيارة.", "Yes, in ": "نعم، في ", " visit(s)": " زيارة", "On time in ": "في الموعد ", " of ": " من ", " visits": " زيارة", "Good": "جيدة", "Fair": "متوسطة", "Poor": "ضعيفة", "Central incisor": "قاطع مركزي", "Lateral incisor": "قاطع جانبي", "Canine": "ناب", "1st premolar": "ضاحك أول", "2nd premolar": "ضاحك ثاني", "1st molar": "طاحن أول", "2nd molar": "طاحن ثاني", "3rd molar (wisdom)": "ضرس العقل", "Upper Right": "العلوي الأيمن", "Upper Left": "العلوي الأيسر", "Lower Left": "السفلي الأيسر", "Lower Right": "السفلي الأيمن", "Objectives": "الأهداف", "Treatment objectives": "أهداف العلاج", "Estimated duration (months)": "المدة المتوقعة (بالشهور)", "Extraction": "الخلع", "Teeth to extract (tap to select)": "الأسنان المطلوب خلعها (اضغط للاختيار)", "Extraction pattern / notes": "نمط الخلع / ملاحظات", "IPR": "التقليل بين الأسنان (IPR)", "IPR details": "تفاصيل الـ IPR", "Anchorage": "الثبات (Anchorage)", "Overall anchorage": "الثبات الكلي", "Anchorage: Upper Right": "الثبات: علوي أيمن", "Anchorage: Upper Left": "الثبات: علوي أيسر", "Anchorage: Lower Right": "الثبات: سفلي أيمن", "Anchorage: Lower Left": "الثبات: سفلي أيسر", "Mini-screws": "ميني سكرو", "Mini-screw sites / details": "أماكن الميني سكرو / تفاصيل", "Appliance": "الجهاز", "Other appliances (type, if any)": "أجهزة أخرى (النوع إن وجد)", "Bracket company": "شركة البراكتس", "Bracket brand / system": "ماركة / نظام البراكتس", "Bracket type": "نوع البراكت", "Slot size": "حجم السلوت", "Prescription": "الوصفة (Prescription)", "Upper bonding (teeth, direct/indirect, adhesive)": "تركيب البراكتس العلوية", "Lower bonding (teeth, direct/indirect, adhesive)": "تركيب البراكتس السفلية", "Upper wire sequence (pick wires in order)": "تسلسل الأسلاك العلوية (اختر بالترتيب)", "Lower wire sequence (pick wires in order)": "تسلسل الأسلاك السفلية (اختر بالترتيب)", "Wire sequence notes": "ملاحظات تسلسل الأسلاك", "Mechanics": "الميكانيكا", "Expansion": "التوسيع", "Distalization / molar correction": "تحريك الأضراس للخلف / تصحيحها", "Space closure": "غلق الفراغات", "Elastics": "المطاطات", "Other auxiliaries": "أجزاء مساعدة أخرى", "Finishing and retention": "الإنهاء والتثبيت", "Retention plan": "خطة التثبيت", "Other plan notes": "ملاحظات أخرى للخطة", "Yes": "نعم", "No": "لا", "Not decided": "لم يُحدد", "No treatment plan yet. Tap \"Edit plan\".": "لا توجد خطة علاج بعد. اضغط \"تعديل الخطة\".", "Edit plan": "تعديل الخطة", "Treatment plan": "خطة العلاج", "Name *": "الاسم *", "Medical history / allergies": "التاريخ المرضي / الحساسية", "Follow-up interval (days)": "مدة المتابعة (بالأيام)", "Choose photo": "اختر صورة", "Remove photo": "إزالة الصورة", "New patient": "مريض جديد", "Edit patient": "تعديل المريض", "Save": "حفظ", "Cancel": "إلغاء", "Date": "التاريخ", "Upper wire": "السلك العلوي", "Lower wire": "السلك السفلي", "Procedures": "الإجراءات", "Oral hygiene": "العناية بالفم", "Kept appointment time": "الالتزام بالموعد", "Broken brackets (tap the teeth)": "البراكتس المكسورة (اضغط على الأسنان)", "Appliance placed (type, if any)": "الجهاز المركّب (النوع إن وجد)", "Visit notes": "ملاحظات الزيارة", "Photos for this visit": "صور هذه الزيارة", "Next appointment": "الموعد القادم", "Plan for next visit (what to do)": "خطة الزيارة القادمة (المطلوب عمله)", "Edit visit": "تعديل الزيارة", "No new photos selected": "لم يتم اختيار صور", "Wire change": "تغيير سلك", "Ligation": "ربط", "Deligation": "فك ربط", "Bracket bonding upper": "تركيب براكتس علوي", "Bracket bonding lower": "تركيب براكتس سفلي", "Bands": "حلقات", "Mini-screw": "ميني سكرو", "Appliance placement": "تركيب جهاز", "Appliance removal": "إزالة جهاز", "Retainer": "مثبت", "X-ray": "أشعة", "Impression": "طبعة", "Cleaning": "تنظيف", "Patient": "المريض", "Time": "الوقت", "Note": "ملاحظة", "New appointment": "موعد جديد", "e.g. Wire change": "مثال: تغيير سلك", "Previous day": "اليوم السابق", "Next day": "اليوم التالي", "No appointments on this day": "لا توجد مواعيد في هذا اليوم", "Export to calendar": "تصدير إلى التقويم", "Download calendar file": "تحميل ملف التقويم", "Exports upcoming appointments as a file that opens in the iPhone Calendar, with a reminder 30 minutes before each appointment.": "يصدّر المواعيد القادمة في ملف يفتح في تقويم الآيفون، مع تذكير قبل كل موعد بـ 30 دقيقة.", "Clinic name": "اسم العيادة", "Doctor name": "اسم الدكتور", "Default appointment time": "وقت الموعد الافتراضي", "Backup": "النسخ الاحتياطي", "Download backup": "تحميل نسخة احتياطية", "Restore from backup": "استرجاع من نسخة احتياطية", "Calculating…": "جاري الحساب…", "All data is stored on this phone only. Make a backup regularly and save it to iCloud or your computer.": "كل البيانات محفوظة على هذا التليفون فقط. اعمل نسخة احتياطية بانتظام واحفظها في iCloud أو على الكمبيوتر.", "Restoring checks the whole file first. If anything is wrong with it, nothing on this phone changes.": "الاسترجاع يفحص الملف كله أولًا. لو فيه أي مشكلة، لا يتغير شيء على التليفون.", "On iPhone": "على الآيفون", "About": "حول التطبيق", "Language": "اللغة", "Theme": "المظهر", "Light": "فاتح", "Dark": "داكن", "Plan saved": "تم حفظ الخطة", "Updated": "تم التحديث", "Patient added": "تمت إضافة المريض", "Enter a name": "اكتب الاسم", "Visit saved": "تم حفظ الزيارة", "Appointment saved": "تم حفظ الموعد", "Choose a patient": "اختر مريضًا", "Deleted": "تم الحذف", "Saved": "تم الحفظ", "Added": "تمت الإضافة", "Failed to upload photo": "فشل رفع الصورة", "Failed to load photo": "فشل تحميل الصورة", "Delete this visit?": "حذف هذه الزيارة؟", "Delete this appointment?": "حذف هذا الموعد؟", "Delete this photo?": "حذف هذه الصورة؟", "Some photos failed": "بعض الصور فشلت", " photo(s) will be saved with this visit": " صورة ستحفظ مع هذه الزيارة", "Add photos to this visit": "أضف صورًا لهذه الزيارة", "Add photo or X-ray": "إضافة صورة أو أشعة", "Choose photos": "اختر الصور", "Delete photo": "حذف الصورة", "Close": "إغلاق", "Open the file to add it to Calendar": "افتح الملف لإضافته إلى التقويم", "Preparing…": "جاري التجهيز…", "Backup downloaded": "تم تحميل النسخة الاحتياطية", "Backup failed": "فشل النسخ الاحتياطي", "Restoring…": "جاري الاسترجاع…", "Restored": "تم الاسترجاع", "Undo": "تراجع", "Previous data is back": "عادت البيانات السابقة", "Undo failed, nothing was changed": "فشل التراجع، لم يتغير شيء", "Restore failed. Nothing was changed.": "فشل الاسترجاع. لم يتغير شيء.", "Could not read the file": "تعذر قراءة الملف", "The file is empty": "الملف فارغ", "Not a backup file (it is not valid JSON)": "ليس ملف نسخة احتياطية (ليس JSON صالحًا)", "Undoing\u2026": "\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u0631\u0627\u062c\u0639\u2026", "Nothing to undo": "لا يوجد شيء للتراجع", "— Choose wire —": "— اختر السلك —", "No wires added yet": "لم تُضف أسلاك بعد", "Add": "إضافة", "Due next week": "مستحقون الأسبوع القادم", "Used: ": "المستخدم: ", " MB of ": " ميجا من ", " MB available.": " ميجا متاحة.", "Ortho File, version 1.5. Patient data is stored on this device only.": "Ortho File، الإصدار 1.5. بيانات المرضى محفوظة على هذا الجهاز فقط.", "After that, open the app only from the Home Screen icon. If you open the same link in Safari you will see an empty copy, because iPhone keeps the data of each separately. If you entered data in Safari, make a backup and restore it inside the app.": "بعدها افتح التطبيق من أيقونة الشاشة الرئيسية فقط. لو فتحت نفس اللينك في Safari هتشوف نسخة فاضية، لأن الآيفون يحفظ بيانات كل واحد على حدة. لو أدخلت بيانات في Safari، اعمل نسخة احتياطية واسترجعها داخل التطبيق.", "Problems": "المشاكل", "Problem list": "قائمة المشاكل", "Add problem": "أضف مشكلة", "Describe the problem…": "صف المشكلة…", "No problems recorded. Add the first one above.": "لا توجد مشاكل مسجلة. أضف أول مشكلة بالأعلى.", "Skeletal AP": "سكيليتال أمامي/خلفي (AP)", "Skeletal vertical": "سكيليتال رأسي (V)", "Skeletal transverse": "سكيليتال عرضي (T)", "Chief complaint": "شكوى المريض", "Dental": "دينتال (سني)", "Soft tissue": "الأنسجة الرخوة", "TMJ": "المفصل الصدغي TMJ", "Problem deleted": "تم حذف المشكلة", "Problem added": "تمت إضافة المشكلة", "Exam": "الفحص", "Ceph": "السيفالومتري", "Examination": "الفحص", "Cephalometrics": "القياسات السيفالومترية", "Edit exam": "تعديل الفحص", "Edit ceph": "تعديل السيفالومتري", "No examination yet. Tap \"Edit exam\".": "لا يوجد فحص بعد. اضغط \"تعديل الفحص\".", "No cephalometrics yet. Tap \"Edit ceph\".": "لا توجد قياسات سيفالومترية بعد. اضغط \"تعديل السيفالومتري\".", "Extra-oral examination": "الفحص خارج الفم", "Intra-oral examination": "الفحص داخل الفم", "Cast analysis": "تحليل النماذج", "Panoramic findings": "نتائج البانوراما", "Cephalometric interpretation": "تفسير السيفالومتري", "End date": "تاريخ الانتهاء", "Case summary": "ملخص الحالة", "Plan type": "نوع الخطة", "Bracket level": "مستوى البراكت", "Modification": "تعديلات", "Treatment sequence": "تسلسل العلاج", "Cast photo": "صورة نماذج", };
   function t(s) { return (S.settings.lang === 'ar' && AR_TXT[s]) || s; }
   function applyLang() {
     var ar = S.settings.lang === 'ar';
@@ -537,13 +537,15 @@
   function viewPatientInner(id) {
     var p = patientById(id);
     if (!p) return '<div class="card"><p>' + t('Patient not found.') + '</p><a class="btn" href="#/patients">' + t('Back') + '</a></div>';
-    var tabs = [['visits', t('Visits')], ['plan', t('Plan')], ['info', t('Info')], ['photos', t('Photos & X-rays')], ['hygiene', t('Hygiene')], ['problems', t('Problems')], ['appts', t('Appointments')]];
+    var tabs = [['visits', t('Visits')], ['plan', t('Plan')], ['info', t('Info')], ['photos', t('Photos & X-rays')], ['hygiene', t('Hygiene')], ['exam', t('Exam')], ['ceph', t('Ceph')], ['problems', t('Problems')], ['appts', t('Appointments')]];
     var body = '';
     if (S.tab === 'visits') body = tabVisits(p);
     else if (S.tab === 'plan') body = tabPlan(p);
     else if (S.tab === 'info') body = tabInfo(p);
     else if (S.tab === 'photos') body = tabPhotos(p);
     else if (S.tab === 'hygiene') body = tabHygiene(p);
+    else if (S.tab === 'exam') body = tabExam(p);
+    else if (S.tab === 'ceph') body = tabCeph(p);
     else if (S.tab === 'problems') body = tabProblems(p);
     else body = tabAppts(p);
 
@@ -598,7 +600,8 @@
     var rows = [
       [t('Code'), p.code], [t('Phone'), p.phone], [t('Sex'), t(p.sex)], [t('Date of birth'), p.birth],
       [t('Treatment start'), p.start], [t('Appliance type'), t(p.type)], [t('Functional appliance'), p.functional], [t('Status'), t(p.status)],
-      [t('Diagnosis'), p.dx], [t('Medical history'), p.history], [t('Notes'), p.notes]
+      [t('Chief complaint'), p.cc], [t('IOTN'), p.iotn], [t('End date'), p.end],
+      [t('Diagnosis'), p.dx], [t('Case summary'), p.summary], [t('Medical history'), p.history], [t('Notes'), p.notes]
     ];
     return '<section class="card"><dl class="dl">' + rows.map(function (r) {
       return '<div><dt>' + r[0] + '</dt><dd>' + (esc(r[1]) || '—') + '</dd></div>';
@@ -695,6 +698,120 @@
     });
     return add + out;
   }
+
+  /* generic record (exam / ceph): arr entries [key,label,type,opts] like PLAN */
+  function recForm(arr, rec, pfx, saveAct, pid) {
+    rec = rec || {};
+    var html = '';
+    arr.forEach(function (f) {
+      if (f[0] === 'h') { html += '<h3 class="plan-h">' + t(f[1]) + '</h3>'; return; }
+      var id = pfx + f[0], v = rec[f[0]] || '';
+      var label = t(f[1]) + (f[3] && f[2] === 'norm' ? ' (' + esc(f[3]) + ')' : '');
+      if (f[2] === 'sel') {
+        html += '<div class="field"><label>' + label + '</label><select id="' + id + '"><option value="">—</option>' + (v && f[3].indexOf(v) < 0 ? '<option selected>' + esc(v) + '</option>' : '') + f[3].map(function (o) { return '<option' + (v === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>';
+      } else if (f[2] === 'area') {
+        html += '<div class="field"><label>' + label + '</label><textarea id="' + id + '" rows="2">' + esc(v) + '</textarea></div>';
+      } else {
+        html += '<div class="field"><label>' + label + '</label><input id="' + id + '" value="' + esc(v) + '" autocomplete="off"></div>';
+      }
+    });
+    return html + '<div class="sheet-actions"><button class="btn primary" data-act="' + saveAct + '" data-id="' + pid + '">' + t('Save') + '</button><button class="btn" data-act="close-sheet">' + t('Cancel') + '</button></div>';
+  }
+  function recView(arr, rec, emptyMsg, editAct, editLabel, pid) {
+    rec = rec || {};
+    var any = false, out = '';
+    arr.forEach(function (f) {
+      if (f[0] === 'h') { out += '<div class="dl-h">' + t(f[1]) + '</div>'; return; }
+      if (rec[f[0]]) any = true;
+      var label = t(f[1]) + (f[3] && f[2] === 'norm' ? ' (' + esc(f[3]) + ')' : '');
+      out += '<div><dt>' + label + '</dt><dd>' + (esc(rec[f[0]]) || '—') + '</dd></div>';
+    });
+    return '<section class="card">' + (any ? '' : '<p class="empty">' + t(emptyMsg) + '</p>') +
+      '<dl class="dl">' + out + '</dl><div class="visit-actions"><button class="mini" data-act="' + editAct + '" data-id="' + pid + '">' + t(editLabel) + '</button></div></section>';
+  }
+  function recSave(arr, prop, pfx, pid, done) {
+    var p = patientById(pid); if (!p) return;
+    var obj = Object.assign({}, p), rec = {};
+    arr.forEach(function (f) { if (f[0] === 'h') return; var el = document.getElementById(pfx + f[0]); if (el && el.value.trim()) rec[f[0]] = el.value.trim(); });
+    obj[prop] = rec; obj.updatedAt = new Date().toISOString();
+    DB.put('patients', obj).then(function () {
+      S.patients.forEach(function (x, k) { if (x.id === obj.id) S.patients[k] = obj; });
+      closeSheet(); toast(t('Saved')); route();
+    });
+  }
+
+  var REL3 = ['Class I', 'Class II', 'Class III'];
+  var EXAM = [
+    ['h', 'Extra-oral examination'],
+    ['face', 'Face type', 'sel', ['Mesocephalic', 'Brachycephalic', 'Dolicocephalic']],
+    ['sym', 'Symmetry', 'sel', ['Symmetrical', 'Asymmetrical']],
+    ['lafh', 'LAFH', 'sel', ['Average', 'Increased', 'Decreased']],
+    ['show', 'Incisor show (smiling)', 'sel', ['Average', 'Increased', 'Decreased']],
+    ['sarc', 'Smile arc', 'sel', ['Consonant', 'Non consonant', 'Flat', 'Reversed']],
+    ['bcor', 'Buccal corridor', 'sel', ['Minimal', 'Average', 'Wide']],
+    ['umid', 'Upper midline', 'sel', ['On facial', 'Shifted right', 'Shifted left']],
+    ['opln', 'Occlusal plane', 'sel', ['Normal', 'Canted']],
+    ['prof', 'Profile', 'sel', ['Straight', 'Convex', 'Concave']],
+    ['nose', 'Nose', 'sel', ['Average', 'Upturned', 'Elongated']],
+    ['nla', 'Nasolabial angle', 'sel', ['Normal', 'Acute', 'Obtuse']],
+    ['mls', 'Mentolabial sulcus', 'sel', ['Normal', 'Acute', 'Obtuse']],
+    ['lipc', 'Lip competence', 'sel', ['Competent', 'Incompetent', 'Potentially competent']],
+    ['h', 'Intra-oral examination'],
+    ['oh', 'Oral hygiene', 'sel', ['Good', 'Fair', 'Poor']],
+    ['stc', 'Soft tissue condition', 'text'],
+    ['tnum', 'Teeth number', 'text'],
+    ['ppt', 'Poor prognosis teeth', 'text'],
+    ['incr', 'Incisor relation', 'sel', ['Class I', 'Class II div 1', 'Class II div 2', 'Class III']],
+    ['canr', 'Canine relation Rt', 'sel', REL3],
+    ['canl', 'Canine relation Lt', 'sel', REL3],
+    ['molr', 'Molar relation Rt', 'sel', REL3],
+    ['moll', 'Molar relation Lt', 'sel', REL3],
+    ['oj', 'Overjet (mm)', 'text'],
+    ['spee', 'Curve of Spee', 'sel', ['Flat', 'Normal', 'Reverse', 'Accented']],
+    ['midl', 'Midline', 'text'],
+    ['xbite', 'Crossbite', 'text'],
+    ['fshift', 'Functional shift', 'sel', ['None', 'Yes']],
+    ['ob', 'Overbite', 'sel', ['Average', 'Increased', 'Decreased']],
+    ['tmj', 'TMJ', 'text'],
+    ['h', 'Cast analysis'],
+    ['afu', 'Arch form upper', 'sel', ['Oval', 'Ovoid', 'Square', 'Constricted']],
+    ['afl', 'Arch form lower', 'sel', ['Oval', 'Ovoid', 'Square', 'Constricted']],
+    ['cru', 'Crowding / spacing upper', 'sel', ['Mild (< 4 mm)', 'Moderate (4-9 mm)', 'Severe (> 9 mm)', 'Spacing']],
+    ['crl', 'Crowding / spacing lower', 'sel', ['Mild (< 4 mm)', 'Moderate (4-9 mm)', 'Severe (> 9 mm)', 'Spacing']],
+    ['bolo', 'Bolton overall ratio', 'text'],
+    ['bola', 'Bolton anterior ratio', 'text'],
+    ['casto', 'Other cast findings', 'area'],
+    ['pano', 'Panoramic findings', 'area']
+  ];
+  var CEPH = [
+    ['sna', 'SNA', 'norm', '82 \u00b1 3\u00b0'],
+    ['snb', 'SNB', 'norm', '78 \u00b1 3\u00b0'],
+    ['anb', 'ANB', 'norm', '3 \u00b1 1\u00b0'],
+    ['snmp', 'SN to maxillary plane', 'norm', '8 \u00b1 3\u00b0'],
+    ['wits', 'Wits appraisal', 'norm', '0 \u00b1 1'],
+    ['uimp', 'Upper incisor to maxillary plane angle', 'norm', '109 \u00b1 6\u00b0'],
+    ['limp', 'Lower incisor to mandibular plane angle', 'norm', '93 \u00b1 5\u00b0'],
+    ['iia', 'Interincisal angle', 'norm', '125 \u00b1 10\u00b0'],
+    ['mmpa', 'Maxillary-mandibular planes angle', 'norm', '27\u00b0 \u00b1 3'],
+    ['uafh', 'Upper anterior face height', 'norm', '45 mm'],
+    ['lafh', 'Lower anterior face height', 'norm', '56 mm'],
+    ['fhr', 'Face height ratio', 'norm', '55%'],
+    ['leuc', 'L inc. edge to U inc. root centroid', 'norm', '0-2 mm'],
+    ['liapo', 'Lower incisor to APo line', 'norm', '0-2 mm'],
+    ['llep', 'Lower lip to Ricketts E-plane', 'norm', '0 \u00b1 2 mm'],
+    ['ulep', 'Upper lip to Ricketts E-plane', 'norm', '(-2) \u2013 (-4) mm'],
+    ['nla', 'Nasolabial angle', 'norm', '90\u00b0 - 110\u00b0'],
+    ['liuc', 'Lower incisor to upper centroid', 'norm', '0 \u00b1 2 mm'],
+    ['h', 'Cephalometric interpretation'],
+    ['cisk', 'Skeletal class', 'text'],
+    ['ciui', 'Upper incisors', 'text'],
+    ['cili', 'Lower incisors', 'text'],
+    ['civ', 'Vertical pattern', 'text'],
+    ['cicvm', 'CVM', 'text'],
+    ['cist', 'Soft tissue', 'text']
+  ];
+  function tabExam(p) { return recView(EXAM, p.exam, 'No examination yet. Tap "Edit exam".', 'edit-exam', 'Edit exam', p.id); }
+  function tabCeph(p) { return recView(CEPH, p.ceph, 'No cephalometrics yet. Tap "Edit ceph".', 'edit-ceph', 'Edit ceph', p.id); }
 
   /* ============ appointments ============ */
   function viewAppts() {
@@ -871,6 +988,7 @@
     ['h', 'Objectives'],
     ['goals', 'Treatment objectives', 'area', 'e.g. Align, level, correct Class II, close spaces'],
     ['dur', 'Estimated duration (months)', 'num'],
+    ['ptype', 'Plan type', 'sel', ['Growth modification', 'Extraction', 'Non-extraction', 'Orthognathic surgery']],
     ['h', 'Extraction'],
     ['ext', 'Extraction', 'yn'],
     ['extteeth', 'Teeth to extract (tap to select)', 'teeth'],
@@ -896,6 +1014,8 @@
     ['appx', 'Other appliances (type, if any)', 'dl', APPLIANCES],
     ['bup', 'Upper bonding (teeth, direct/indirect, adhesive)', 'dl', BRACKETS],
     ['blo', 'Lower bonding (teeth, direct/indirect, adhesive)', 'dl', BRACKETS],
+    ['blvl', 'Bracket level', 'text'],
+    ['mod', 'Modification', 'text'],
     ['sequ', 'Upper wire sequence (pick wires in order)', 'seq'],
     ['seql', 'Lower wire sequence (pick wires in order)', 'seq'],
     ['seq', 'Wire sequence notes', 'area', ''],
@@ -905,6 +1025,7 @@
     ['clos', 'Space closure', 'dl', ['None', 'Sliding mechanics', 'Loop mechanics', 'En masse retraction', 'Two-step retraction']],
     ['ela', 'Elastics', 'text'],
     ['aux', 'Other auxiliaries', 'text'],
+    ['tseq', 'Treatment sequence', 'area'],
     ['h', 'Finishing and retention'],
     ['ret', 'Retention plan', 'dl', ['Fixed lower retainer', 'Fixed upper and lower retainers', 'Essix upper and lower', 'Hawley', 'Essix + fixed lower', 'Not decided yet']],
     ['pn', 'Other plan notes', 'area']
@@ -990,7 +1111,13 @@
       '</div>' +
       dlOptions('funclist', FUNCTIONAL) +
       '<div class="field"><label>' + t('Functional appliance') + '</label><input id="f-functional" list="funclist" value="' + esc(p.functional) + '" autocomplete="off"></div>' +
+      '<div class="field"><label>' + t('Chief complaint') + '</label><textarea id="f-cc" rows="2">' + esc(p.cc) + '</textarea></div>' +
+      '<div class="two">' +
+      '<div class="field"><label>' + t('IOTN') + '</label><input id="f-iotn" value="' + esc(p.iotn) + '" autocomplete="off"></div>' +
+      '<div class="field"><label>' + t('End date') + '</label><input id="f-end" type="date" value="' + esc(p.end) + '"></div>' +
+      '</div>' +
       '<div class="field"><label>' + t('Diagnosis') + '</label><textarea id="f-dx" rows="2">' + esc(p.dx) + '</textarea></div>' +
+      '<div class="field"><label>' + t('Case summary') + '</label><textarea id="f-summary" rows="2">' + esc(p.summary) + '</textarea></div>' +
       '<div class="field"><label>' + t('Medical history / allergies') + '</label><textarea id="f-history" rows="2">' + esc(p.history) + '</textarea></div>' +
       '<div class="field"><label>' + t('Notes') + '</label><textarea id="f-notes" rows="2">' + esc(p.notes) + '</textarea></div>' +
       '<div class="sheet-actions"><button class="btn primary" data-act="save-patient" data-id="' + esc(p.id || '') + '">' + t('Save') + '</button>' +
@@ -1041,7 +1168,7 @@
   }
 
   /* ============ media ============ */
-  var PKINDS = ['Extraoral photo', 'Intraoral photo', 'Panoramic', 'Cephalometric', 'CBCT', 'Cephalometric analysis', 'Model analysis', 'Facial analysis', 'Other'];
+  var PKINDS = ['Extraoral photo', 'Intraoral photo', 'Cast photo', 'Panoramic', 'Cephalometric', 'CBCT', 'Cephalometric analysis', 'Model analysis', 'Facial analysis', 'Other'];
   function pickPhoto(pid) {
     var inp = document.createElement('input');
     inp.type = 'file';
@@ -1378,6 +1505,10 @@
     obj.start = $('#f-start').value;
     obj.type = $('#f-type').value;
     obj.functional = $('#f-functional').value.trim();
+    obj.cc = $('#f-cc').value.trim();
+    obj.iotn = $('#f-iotn').value.trim();
+    obj.end = $('#f-end').value;
+    obj.summary = $('#f-summary').value.trim();
     obj.status = $('#f-status').value;
     obj.interval = Number($('#f-interval').value) || S.settings.interval;
     obj.dx = $('#f-dx').value.trim();
@@ -1486,6 +1617,10 @@
     if (act === 'edit-patient') { var p = patientById(id); if (p) openSheet(t('Edit patient'), patientForm(p)); return; }
     if (act === 'edit-plan') { var pp = patientById(id); if (pp) openSheet(t('Treatment plan'), planForm(pp)); return; }
     if (act === 'save-plan') { savePlan(id); return; }
+    if (act === 'edit-exam') { var pe = patientById(id); if (pe) openSheet(t('Examination'), recForm(EXAM, pe.exam, 'ex-', 'save-exam', id)); return; }
+    if (act === 'save-exam') { recSave(EXAM, 'exam', 'ex-', id); return; }
+    if (act === 'edit-ceph') { var pc = patientById(id); if (pc) openSheet(t('Cephalometrics'), recForm(CEPH, pc.ceph, 'ce-', 'save-ceph', id)); return; }
+    if (act === 'save-ceph') { recSave(CEPH, 'ceph', 'ce-', id); return; }
     if (act === 'pick-avatar') { pickAvatar(); return; }
     if (act === 'clear-avatar') {
       window.pendingAvatar = '';
