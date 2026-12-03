@@ -1,5 +1,5 @@
-const CACHE = 'ortho-v6';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './4-icon-pro-180.png', './5-icon-pro-192.png', './6-icon-pro-512.png'];
+const CACHE = 'ortho-v8';
+const ASSETS = ['./', './index.html', './2-styles.css', './1-app.js', './manifest.webmanifest', './3-icon-v3-180.png', './4-icon-v3-192.png', './5-icon-v3-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -9,10 +9,10 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+    fetch(e.request).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
       return res;
-    }).catch(() => caches.match('./index.html')))
+    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html')))
   );
 });
