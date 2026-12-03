@@ -1,5 +1,5 @@
-const CACHE = 'ortho-v3';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon-180.png', './icon-192.png'];
+const CACHE = 'ortho-v6';
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './4-icon-pro-180.png', './5-icon-pro-192.png', './6-icon-pro-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
