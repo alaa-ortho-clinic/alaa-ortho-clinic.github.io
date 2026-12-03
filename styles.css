@@ -141,3 +141,19 @@ h2{font-size:16px;margin:0;font-weight:700}
   h1{font-size:24px}
   .grid{grid-template-columns:repeat(4,1fr)}
 }
+
+.avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;display:block}
+.avatar.lg{width:84px;height:84px}
+.ph-av{display:grid;place-items:center;background:var(--soft);color:var(--brand);font-weight:700;font-size:17px}
+.avatar.lg.ph-av{font-size:34px}
+.row-av{flex:none;display:block}
+.av-pick{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.av-btns{display:flex;flex-direction:column;gap:8px}
+
+.plan-h{font-size:13px;color:var(--brand-2);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.dl-h{font-size:12px;font-weight:700;color:var(--brand-2);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 2px}
+
+.g-m{--brand:#1d4ed8;--brand-2:#1e40af;--soft:#dbeafe}
+.g-f{--brand:#db2777;--brand-2:#9d174d;--soft:#fce7f3}
+
+.vgrid{margin:8px 0}
