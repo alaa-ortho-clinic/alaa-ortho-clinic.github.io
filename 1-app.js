@@ -483,7 +483,9 @@
   function tabVisits(p) {
     var vs = visitsOf(p.id);
     if (!vs.length) return '<section class="card"><p class="empty">No visits recorded. Tap "New visit".</p></section>';
-    return '<section class="card">' + vs.map(function (v) {
+    var lastP = vs.filter(function (v) { return v.nextPlan || v.nextDate; })[0];
+    var banner = lastP && lastP.nextPlan ? '<section class="card nextbanner"><b>Next visit' + (lastP.nextDate ? ' · ' + fmtLong(lastP.nextDate) : '') + '</b><div class="pre">' + esc(lastP.nextPlan) + '</div></section>' : '';
+    return banner + '<section class="card">' + vs.map(function (v) {
       return '<article class="visit">' +
         '<div class="visit-head"><b>' + fmtLong(v.date) + '</b>' +
         (v.nextDate ? '<span class="pill">Next: ' + fmtShort(v.nextDate) + '</span>' : '') + '</div>' +
@@ -492,6 +494,7 @@
           '<span class="wire">Lower: ' + esc(v.lower || '—') + '</span></div>' : '') +
         (v.procedures && v.procedures.length ? '<div class="procs">' + v.procedures.map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
         (v.notes ? '<p class="note">' + esc(v.notes) + '</p>' : '') +
+        (v.nextPlan ? '<div class="nextplan"><b>Next visit plan</b>' + esc(v.nextPlan) + '</div>' : '') +
         visitPhotos(v) +
         '<div class="visit-actions"><button class="mini" data-act="add-photo" data-id="' + v.patientId + '" data-vid="' + v.id + '">Add photos</button><button class="mini" data-act="edit-visit" data-id="' + v.id + '">Edit</button>' +
         '<button class="mini danger" data-act="del-visit" data-id="' + v.id + '">Delete</button></div>' +
@@ -511,17 +514,31 @@
       '<div class="visit-actions"><button class="mini" data-act="edit-patient" data-id="' + p.id + '">Edit info</button></div></section>';
   }
 
+  var PSECTIONS = [
+    ['Extra-oral photos', function (k) { return /^extraoral/i.test(k); }],
+    ['Intra-oral photos', function (k) { return /^intraoral/i.test(k); }],
+    ['Radiographs (X-rays)', function (k) { return /^(panoramic|cephalometric|cbct)$/i.test(k); }],
+    ['Analysis', function (k) { return /analysis/i.test(k); }],
+    ['Other', function () { return true; }]
+  ];
   function tabPhotos(p) {
     var list = S.mediaCache[p.id];
     if (!list) return '<section class="card"><p class="empty">Loading…</p></section>';
     if (!list.length) return '<section class="card"><p class="empty">No photos or X-rays. Tap "Photo" to add.</p></section>';
-    var grid = list.sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (m) {
-      var src = objUrl(m.thumb || m.blob, 'm' + m.id);
-      return '<figure class="ph" data-act="open-photo" data-id="' + m.id + '" data-pid="' + p.id + '">' +
-        '<img src="' + src + '" alt="' + esc(m.kind || '') + '">' +
-        '<figcaption>' + esc(m.kind || '') + ' · ' + fmtShort(m.date) + '</figcaption></figure>';
-    }).join('');
-    return '<section class="card"><div class="grid">' + grid + '</div></section>';
+    list = list.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    var used = {}, out = '';
+    PSECTIONS.forEach(function (sec) {
+      var items = list.filter(function (m) { return !used[m.id] && sec[1](m.kind || ''); });
+      if (!items.length) return;
+      items.forEach(function (m) { used[m.id] = 1; });
+      out += '<section class="card"><div class="card-head"><h2>' + sec[0] + ' (' + items.length + ')</h2></div><div class="grid">' + items.map(function (m) {
+        var src = objUrl(m.thumb || m.blob, 'm' + m.id);
+        return '<figure class="ph" data-act="open-photo" data-id="' + m.id + '" data-pid="' + p.id + '">' +
+          '<img src="' + src + '" alt="' + esc(m.kind || '') + '">' +
+          '<figcaption>' + esc(m.kind || '') + ' · ' + fmtShort(m.date) + '</figcaption></figure>';
+      }).join('') + '</div></section>';
+    });
+    return out;
   }
 
   function tabAppts(p) {
@@ -599,7 +616,7 @@
       '<p class="muted">After that, open the app only from the Home Screen icon. If you open the same link in Safari you will see an empty copy, because iPhone keeps the data of each separately. If you entered data in Safari, make a backup and restore it inside the app.</p>' +
       '</section>' +
       '<section class="card"><div class="card-head"><h2>About</h2></div>' +
-      '<p class="muted">Ortho File, version 1.1. Patient data is stored on this device only.</p></section>';
+      '<p class="muted">Ortho File, version 1.2. Patient data is stored on this device only.</p></section>';
   }
 
   /* ============ sheets (forms) ============ */
@@ -648,9 +665,54 @@
   var EXTRACTION = ['Non-extraction', 'Upper 4s only', 'Upper and lower 4s', 'Upper 5s and lower 5s', 'Upper 4s, lower 5s', 'Lower incisor extraction', 'Upper 6s', 'Lower 6s', 'Third molars', 'Asymmetric extraction', 'Not decided yet'];
   var PROCS = ['Wire change', 'Ligation', 'Deligation', 'Bracket bonding', 'Bands', 'Mini-screw', 'Elastics', 'Appliance removal', 'Retainer', 'X-ray', 'Impression', 'Cleaning'];
 
+  function wireOptions(val) {
+    var groups = {}, order = [];
+    WIRES.filter(Boolean).forEach(function (w) {
+      var g = /^[0-9]/.test(w) ? w.replace(/^\S+\s*/, '') : 'Springs, chains and auxiliaries';
+      if (!groups[g]) { groups[g] = []; order.push(g); }
+      groups[g].push(w);
+    });
+    var h = '<option value="">— Choose wire —</option>';
+    if (val && WIRES.indexOf(val) < 0) h += '<option value="' + esc(val) + '" selected>' + esc(val) + '</option>';
+    order.forEach(function (g) {
+      h += '<optgroup label="' + esc(g) + '">' + groups[g].map(function (w) { return '<option value="' + esc(w) + '"' + (w === val ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</optgroup>';
+    });
+    return h;
+  }
   function wireField(id, label, val) {
     return '<div class="field"><label>' + label + '</label>' +
-      '<input id="' + id + '" class="ltr" dir="ltr" list="wirelist" value="' + esc(val || '') + '" placeholder="0.016x0.022 NiTi" autocomplete="off"></div>';
+      '<select id="' + id + '" class="ltr" dir="ltr">' + wireOptions(val) + '</select></div>';
+  }
+  var QUADS = [['UR', 'Upper Right', 1], ['UL', 'Upper Left', 2], ['LL', 'Lower Left', 3], ['LR', 'Lower Right', 4]];
+  var TNAMES = ['', 'Central incisor', 'Lateral incisor', 'Canine', '1st premolar', '2nd premolar', '1st molar', '2nd molar', '3rd molar (wisdom)'];
+  var ANCH_SIDE = ['Minimum (reinforce)', 'Moderate', 'Maximum', 'Absolute (mini-screw)', 'Transpalatal arch', 'Nance button', 'Lingual arch', 'Headgear', 'Class II elastics', 'Class III elastics'];
+  function teethPicker(id, val) {
+    var set = {}; String(val || '').split(',').forEach(function (x) { if (x) set[x] = 1; });
+    var h = '<input type="hidden" id="' + id + '" value="' + esc(val || '') + '"><div class="teeth">';
+    QUADS.forEach(function (q) {
+      var nums = [1, 2, 3, 4, 5, 6, 7, 8]; if (q[0] === 'UR' || q[0] === 'LR') nums.reverse();
+      h += '<div class="quad"><div class="quad-h">' + q[1] + ' (' + q[0] + ')</div><div class="chips wrap">' + nums.map(function (n) {
+        var code = q[2] * 10 + n;
+        return '<button type="button" class="chip tooth' + (set[code] ? ' on' : '') + '" data-act="tooth" data-v="' + code + '" data-for="' + id + '"><b>' + code + '</b> ' + TNAMES[n] + '</button>';
+      }).join('') + '</div></div>';
+    });
+    return h + '</div>';
+  }
+  function teethText(val) {
+    var codes = String(val || '').split(',').filter(Boolean), out = [];
+    QUADS.forEach(function (q) {
+      var l = codes.filter(function (c) { return Math.floor(c / 10) === q[2]; }).sort().map(function (c) { return c + ' ' + TNAMES[c % 10]; });
+      if (l.length) out.push(q[1] + ': ' + l.join(', '));
+    });
+    return out.join('\n');
+  }
+  function seqPicker(id, val) {
+    var items = String(val || '').split(' → ').filter(Boolean);
+    return '<input type="hidden" id="' + id + '" value="' + esc(val || '') + '"><div class="seq" data-for="' + id + '">' + seqChips(items) + '</div>' +
+      '<div class="seq-add"><select id="' + id + '-sel" class="ltr" dir="ltr">' + wireOptions('') + '</select><button type="button" class="mini" data-act="seq-add" data-for="' + id + '">Add</button></div>';
+  }
+  function seqChips(items) {
+    return items.map(function (w, i) { return '<button type="button" class="chip on" data-act="seq-del" data-v="' + i + '">' + (i + 1) + '. ' + esc(w) + ' ✕</button>'; }).join('') || '<span class="muted">No wires added yet</span>';
   }
 
   var PLAN = [
@@ -659,12 +721,17 @@
     ['dur', 'Estimated duration (months)', 'num'],
     ['h', 'Extraction'],
     ['ext', 'Extraction', 'yn'],
-    ['extpat', 'Extraction pattern / teeth', 'dl', EXTRACTION],
+    ['extteeth', 'Teeth to extract (tap to select)', 'teeth'],
+    ['extpat', 'Extraction pattern / notes', 'dl', EXTRACTION],
     ['h', 'IPR'],
     ['ipr', 'IPR', 'yn'],
     ['iprd', 'IPR details', 'area', 'e.g. Lower 3-3, 0.3 mm per contact'],
     ['h', 'Anchorage'],
-    ['anch', 'Anchorage type', 'dl', ANCHORAGE],
+    ['anch', 'Overall anchorage', 'dl', ANCHORAGE],
+    ['aUR', 'Anchorage: Upper Right', 'sel', ANCH_SIDE],
+    ['aUL', 'Anchorage: Upper Left', 'sel', ANCH_SIDE],
+    ['aLR', 'Anchorage: Lower Right', 'sel', ANCH_SIDE],
+    ['aLL', 'Anchorage: Lower Left', 'sel', ANCH_SIDE],
     ['ms', 'Mini-screws', 'yn'],
     ['msd', 'Mini-screw sites / details', 'text'],
     ['h', 'Appliance'],
@@ -675,7 +742,9 @@
     ['bpr', 'Prescription', 'dl', ['MBT', 'Roth', 'Andrews', 'Alexander', 'Ricketts', 'Standard Edgewise', 'Damon', 'Custom / digital']],
     ['bup', 'Upper bonding (teeth, direct/indirect, adhesive)', 'dl', BRACKETS],
     ['blo', 'Lower bonding (teeth, direct/indirect, adhesive)', 'dl', BRACKETS],
-    ['seq', 'Wire sequence', 'area', 'e.g. 0.014 NiTi, 0.016 NiTi, 0.016x0.022 NiTi, 0.019x0.025 SS'],
+    ['sequ', 'Upper wire sequence (pick wires in order)', 'seq'],
+    ['seql', 'Lower wire sequence (pick wires in order)', 'seq'],
+    ['seq', 'Wire sequence notes', 'area', ''],
     ['h', 'Mechanics'],
     ['exp', 'Expansion', 'dl', ['None', 'RPE', 'Quad helix', 'Slow expansion', 'MARPE', 'Arch wire expansion']],
     ['dist', 'Distalization / molar correction', 'dl', ['None', 'Distal jet', 'Headgear', 'Mini-screw supported', 'Class II elastics', 'Pendulum']],
@@ -696,6 +765,12 @@
       } else if (f[2] === 'dl') {
         lists += dlOptions('pll-' + f[0], f[3]);
         html += dlField(id, f[1], v, 'pll-' + f[0], '');
+      } else if (f[2] === 'teeth') {
+        html += '<div class="field"><label>' + f[1] + '</label>' + teethPicker(id, v) + '</div>';
+      } else if (f[2] === 'seq') {
+        html += '<div class="field"><label>' + f[1] + '</label>' + seqPicker(id, v) + '</div>';
+      } else if (f[2] === 'sel') {
+        html += '<div class="field"><label>' + f[1] + '</label><select id="' + id + '"><option value="">—</option>' + (v && f[3].indexOf(v) < 0 ? '<option selected>' + esc(v) + '</option>' : '') + f[3].map(function (o) { return '<option' + (v === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>';
       } else if (f[2] === 'area') {
         html += '<div class="field"><label>' + f[1] + '</label><textarea id="' + id + '" rows="2" placeholder="' + esc(f[3] || '') + '">' + esc(v) + '</textarea></div>';
       } else if (f[2] === 'num') {
@@ -711,7 +786,8 @@
     PLAN.forEach(function (f) {
       if (f[0] === 'h') { out += '<div class="dl-h">' + f[1] + '</div>'; return; }
       if (pl[f[0]]) any = true;
-      out += '<div><dt>' + f[1] + '</dt><dd>' + (esc(pl[f[0]]) || '—') + '</dd></div>';
+      var shown = f[2] === 'teeth' ? teethText(pl[f[0]]) : f[2] === 'seq' ? String(pl[f[0]] || '').split(' → ').filter(Boolean).map(function (w, i) { return (i + 1) + '. ' + w; }).join('\n') : pl[f[0]];
+      out += '<div><dt>' + f[1] + '</dt><dd>' + (esc(shown) || '—') + '</dd></div>';
     });
     return '<section class="card">' + (any ? '' : '<p class="empty">No treatment plan yet. Tap "Edit plan".</p>') +
       '<dl class="dl">' + out + '</dl><div class="visit-actions"><button class="mini" data-act="edit-plan" data-id="' + p.id + '">Edit plan</button></div></section>';
@@ -768,6 +844,7 @@
 
   function visitForm(p, v) {
     v = v || {};
+    window.vfPending = [];
     var procs = v.procedures || [];
     return dlOptions('wirelist', WIRES.filter(Boolean)) +
       '<div class="field"><label>Date</label><input id="v-date" type="date" value="' + esc(v.date || todayISO()) + '"></div>' +
@@ -777,7 +854,10 @@
         return '<button type="button" class="chip' + (procs.indexOf(x) > -1 ? ' on' : '') + '" data-act="toggle-proc" data-v="' + x + '">' + x + '</button>';
       }).join('') + '</div></div>' +
       '<div class="field"><label>Visit notes</label><textarea id="v-notes" rows="3">' + esc(v.notes) + '</textarea></div>' +
+      '<div class="field"><label>Photos for this visit</label><div class="seq-add"><select id="v-pkind">' + PKINDS.map(function (k) { return '<option>' + k + '</option>'; }).join('') + '</select>' +
+      '<button type="button" class="mini" data-act="vf-photos">Add photos</button></div><div id="v-plist" class="muted">No new photos selected</div></div>' +
       '<div class="field"><label>Next appointment</label><input id="v-next" type="date" value="' + esc(v.nextDate || '') + '"></div>' +
+      '<div class="field"><label>Plan for next visit (what to do)</label><textarea id="v-nextplan" rows="3" placeholder="e.g. Change to 0.016x0.022 NiTi, place elastics, check mini-screw">' + esc(v.nextPlan) + '</textarea></div>' +
       '<div class="sheet-actions"><button class="btn primary" data-act="save-visit" data-id="' + esc(p.id) + '" data-vid="' + esc(v.id || '') + '">Save</button>' +
       '<button class="btn" data-act="close-sheet">Cancel</button></div>';
   }
@@ -798,6 +878,7 @@
   }
 
   /* ============ media ============ */
+  var PKINDS = ['Extraoral photo', 'Intraoral photo', 'Panoramic', 'Cephalometric', 'CBCT', 'Cephalometric analysis', 'Model analysis', 'Facial analysis', 'Other'];
   function pickPhoto(pid) {
     var inp = document.createElement('input');
     inp.type = 'file';
@@ -1028,7 +1109,14 @@
     obj.procedures = $$('.sheet .chip.on').map(function (b) { return b.getAttribute('data-v'); });
     obj.notes = $('#v-notes').value.trim();
     obj.nextDate = $('#v-next').value || '';
+    obj.nextPlan = $('#v-nextplan').value.trim();
+    var pend = window.vfPending || []; window.vfPending = [];
     DB.put('visits', obj).then(function () {
+      window.photoVisitId = obj.id;
+      var ch = Promise.resolve();
+      pend.forEach(function (x) { ch = ch.then(function () { return addPhoto(pid, x.file, x.kind); }); });
+      return ch.then(function () { window.photoVisitId = ''; }, function () { window.photoVisitId = ''; toast('Some photos failed'); });
+    }).then(function () {
       var i = -1;
       S.visits.forEach(function (x, k) { if (x.id === obj.id) i = k; });
       if (i > -1) S.visits[i] = obj; else S.visits.push(obj);
@@ -1126,11 +1214,37 @@
     if (act === 'tab') { S.tab = v; route(); return; }
     if (act === 'filter') { S.filter = v; render({ name: 'patients' }); return; }
     if (act === 'toggle-proc') { t.classList.toggle('on'); return; }
+    if (act === 'tooth') {
+      t.classList.toggle('on');
+      var hid = document.getElementById(t.getAttribute('data-for'));
+      hid.value = $$('.tooth.on').map(function (b) { return b.getAttribute('data-v'); }).sort().join(',');
+      return;
+    }
+    if (act === 'seq-add' || act === 'seq-del') {
+      var sid = t.getAttribute('data-for') || t.parentNode.getAttribute('data-for');
+      var hi = document.getElementById(sid), items = hi.value.split(' → ').filter(Boolean);
+      if (act === 'seq-add') { var sv = document.getElementById(sid + '-sel').value; if (!sv) return; items.push(sv); }
+      else items.splice(parseInt(v, 10), 1);
+      hi.value = items.join(' → ');
+      document.querySelector('.seq[data-for="' + sid + '"]').innerHTML = seqChips(items);
+      return;
+    }
+    if (act === 'vf-photos') {
+      var kd = document.getElementById('v-pkind').value;
+      var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.multiple = true;
+      fi.onchange = function () {
+        Array.prototype.slice.call(fi.files || []).forEach(function (f) { (window.vfPending = window.vfPending || []).push({ file: f, kind: kd }); });
+        var pl = document.getElementById('v-plist');
+        if (pl) pl.textContent = window.vfPending.length + ' photo(s) will be saved with this visit';
+      };
+      fi.click();
+      return;
+    }
     if (act === 'add-photo') {
       var pid = id;
       window.photoVisitId = t.getAttribute('data-vid') || '';
       openSheet(window.photoVisitId ? 'Add photos to this visit' : 'Add photo or X-ray', '<div class="chips wrap" id="kinds">' +
-        ['Intraoral photo', 'Extraoral photo', 'Panoramic', 'Cephalometric', 'CBCT', 'Other'].map(function (k, i) {
+        PKINDS.map(function (k, i) {
           return '<button type="button" class="chip' + (i === 0 ? ' on' : '') + '" data-act="pick-kind" data-v="' + k + '">' + k + '</button>';
         }).join('') + '</div>' +
         '<div class="sheet-actions"><button class="btn primary" data-act="do-add-photo" data-id="' + pid + '">Choose photos</button>' +
