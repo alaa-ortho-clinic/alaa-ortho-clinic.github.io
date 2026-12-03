@@ -1011,7 +1011,7 @@
     w.push('Closing coil spring', 'Open coil spring', 'NiTi closing coil 9 mm', 'NiTi closing coil 12 mm', 'Power chain', 'Ligature wire 0.009', 'Ligature wire 0.010', 'Ligature wire 0.012', 'Lacebacks', 'Burstone arch', 'Utility arch', 'Retainer wire 0.0175 braided', 'Retainer wire 0.030 SS', '—');
     return w;
   })();
-  var FUNCTIONAL = ['None', 'Twin block', 'Herbst appliance', 'Bionator', 'Frankel', 'Activator', 'Forsus', 'MARA', 'Headgear', 'Face mask (reverse pull)', 'Other'];
+  var FUNCTIONAL = ['None', 'Twin block', 'Herbst appliance', 'Bionator', 'Frankel', 'Activator', 'Forsus', 'MARA', 'Jasper jumper', 'Sabbagh Universal Spring (SUS)', 'AdvanSync', 'Xbow', 'Dynamax', 'Bimler', 'Klammt', 'Headgear', 'Face mask (reverse pull)', 'Other'];
   var BRACKETS = ['Metal MBT 0.022', 'Metal MBT 0.018', 'Metal Roth 0.022', 'Metal Roth 0.018', 'Metal Damon / self-ligating', 'Ceramic 0.022', 'Ceramic self-ligating', 'Sapphire', 'Lingual', 'Plastic', 'Metal Edgewise 0.022', 'None'];
   var BR_COMPANY = ['3M Unitek', 'Ormco', 'Dentsply Sirona (GAC)', 'American Orthodontics', 'Dentaurum', 'Forestadent', 'Leone', 'TP Orthodontics', 'Rocky Mountain Orthodontics', 'G&H Orthodontics', 'Ortho Organizers', 'Orthotechnology', 'ODP', 'Morelli', 'Aditek', 'Strite', 'Hubit', 'Protect', 'Denrotary', 'Other'];
   var BR_BRAND = ['Victory Series (3M)', 'Clarity Advanced (3M)', 'Clarity SL (3M)', 'Clarity Ultra (3M)', 'SmartClip (3M)', 'APC Flash-Free (3M)', 'Damon Q2 (Ormco)', 'Damon Clear (Ormco)', 'Damon Ultima (Ormco)', 'Mini Diamond (Ormco)', 'Mini Master (American Orthodontics)', 'Radiance (American Orthodontics)', 'Empower (American Orthodontics)', 'Ovation (GAC)', 'In-Ovation R (GAC)', 'In-Ovation C (GAC)', 'Mystique (GAC)', 'Discovery (Dentaurum)', 'Discovery SL (Dentaurum)', 'Equilibrium 2 (Dentaurum)', 'Quick (Forestadent)', 'Mini Sprint (Forestadent)', 'Gemini (3M)', 'Vision LP (American Orthodontics)', 'Inspire Ice (Ormco)', 'Opal (Ultradent)', 'Carriere SLX (Henry Schein)', 'Synergy (RMO)', 'Master Series (American Orthodontics)', 'Incognito (lingual)', 'Harmony (lingual)', 'Generic / unbranded'];
@@ -1099,7 +1099,7 @@
     ['bty', 'Bracket type', 'dl', BR_TYPE],
     ['bsl', 'Slot size', 'dl', ['0.018', '0.022']],
     ['bpr', 'Prescription', 'dl', ['MBT', 'Roth', 'Andrews', 'Alexander', 'Ricketts', 'Standard Edgewise', 'Damon', 'Custom / digital']],
-    ['fun', 'Functional appliance', 'dl', FUNCTIONAL],
+    ['fun', 'Functional appliance', 'sel', FUNCTIONAL],
     ['appx', 'Other appliances (type, if any)', 'dl', APPLIANCES],
     ['bup', 'Upper bonding (teeth, direct/indirect, adhesive)', 'dl', BRACKETS],
     ['blo', 'Lower bonding (teeth, direct/indirect, adhesive)', 'dl', BRACKETS],
