@@ -3,6 +3,15 @@
   'use strict';
 
   /* ============ helpers ============ */
+  /* show something immediately so the screen is never blank while the DB opens */
+  var booted = false;
+  try {
+    var _bootEl = document.getElementById('app');
+    if (_bootEl && !_bootEl.innerHTML) {
+      _bootEl.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:16px/1.8 -apple-system,Arial,sans-serif;color:#0f766e">' +
+        '<div>جاري التحميل…<div style="color:#6b7280;font-size:14px;margin-top:6px">Loading…</div></div></div>';
+    }
+  } catch (e) {}
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -51,18 +60,28 @@
     function open() {
       if (p) return p;
       p = new Promise(function (res, rej) {
-        var req = indexedDB.open('ortho-db', 1);
-        req.onupgradeneeded = function () {
-          var db = req.result;
-          if (!db.objectStoreNames.contains('patients')) db.createObjectStore('patients', { keyPath: 'id' });
-          if (!db.objectStoreNames.contains('visits')) db.createObjectStore('visits', { keyPath: 'id' }).createIndex('patientId', 'patientId');
-          if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', { keyPath: 'id' }).createIndex('patientId', 'patientId');
-          if (!db.objectStoreNames.contains('appointments')) db.createObjectStore('appointments', { keyPath: 'id' }).createIndex('patientId', 'patientId');
-          if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings');
-        };
-        req.onsuccess = function () { res(req.result); };
-        req.onerror = function () { rej(req.error); };
+        var tries = 0;
+        function attempt() {
+          var req;
+          try { req = indexedDB.open('ortho-db', 1); } catch (e) { rej(e); return; }
+          req.onupgradeneeded = function () {
+            var db = req.result;
+            if (!db.objectStoreNames.contains('patients')) db.createObjectStore('patients', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('visits')) db.createObjectStore('visits', { keyPath: 'id' }).createIndex('patientId', 'patientId');
+            if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', { keyPath: 'id' }).createIndex('patientId', 'patientId');
+            if (!db.objectStoreNames.contains('appointments')) db.createObjectStore('appointments', { keyPath: 'id' }).createIndex('patientId', 'patientId');
+            if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings');
+          };
+          req.onsuccess = function () { res(req.result); };
+          req.onblocked = function () { /* another copy of the app still holds the database: keep waiting */ };
+          req.onerror = function () {
+            if (tries++ < 2) { setTimeout(attempt, 600); return; }
+            rej(req.error);
+          };
+        }
+        attempt();
       });
+      p.catch(function () { p = null; });
       return p;
     }
     function run(store, mode, fn) {
@@ -264,17 +283,22 @@
   /* ============ boot ============ */
   function showFail(msg) {
     var a = document.getElementById('app');
-    if (a && !a.innerHTML) {
-      a.innerHTML = '<div style="padding:24px;text-align:center;font:16px/1.8 -apple-system,Arial,sans-serif;color:#111;background:#fff;min-height:100vh"><h2>The app cannot run here</h2><p>' + msg + '</p><p>Open the link in Safari itself (copy it and paste it in Safari). Make sure you are not in Private Browsing mode.</p><p>alaa-ortho-clinic.github.io</p></div>';
-    }
+    if (!a || booted) return;
+    a.innerHTML = '<div style="padding:28px 20px;text-align:center;font:16px/1.8 -apple-system,Arial,sans-serif;color:#111;background:#fff;min-height:100vh">' +
+      '<h2 style="color:#0f766e;margin:0 0 10px">التطبيق مش قادر يفتح</h2>' +
+      '<p style="margin:0 0 6px">بيانات المرضى على التليفون سليمة، دي مشكلة تحميل بس.</p>' +
+      '<p style="color:#6b7280;font-size:13px;margin:0 0 18px">' + msg + '</p>' +
+      '<button onclick="location.reload()" style="font:16px/1 -apple-system,Arial,sans-serif;padding:12px 22px;border:0;border-radius:12px;background:#0f766e;color:#fff">حاول تاني</button>' +
+      '<p style="color:#6b7280;font-size:12px;margin-top:18px">لو لسه مش بيفتح: اقفل التطبيق خالص (اسحب لفوق) وافتحه تاني.</p>' +
+      '<p style="color:#9ca3af;font-size:11px;margin-top:14px">alaa-ortho-clinic.github.io</p></div>';
   }
   window.addEventListener('error', function (e) { showFail('An error occurred: ' + (e && e.message ? e.message : '')); });
   window.addEventListener('unhandledrejection', function () { showFail('A storage error occurred.'); });
   setTimeout(function () {
-    if (!document.getElementById('app').innerHTML) {
+    if (!booted) {
       showFail(window.indexedDB ? 'Browser storage is not responding.' : 'This browser does not support storage.');
     }
-  }, 4000);
+  }, 15000);
   function boot() {
     if (!window.indexedDB) { showFail('This browser does not support storage.'); return; }
     Promise.all([DB.all('patients'), DB.all('visits'), DB.all('appointments'), DB.get('settings', 'app')])
@@ -285,13 +309,19 @@
         if (r[3]) S.settings = Object.assign(S.settings, r[3]);
         if (new URLSearchParams(location.search).has('demo')) return seedDemo();
       })
-      .then(function () { return migrateAll(); })
+      .then(function () {
+        return Promise.race([
+          migrateAll().catch(function (e) { console.error(e); }),
+          new Promise(function (r) { setTimeout(r, 2500); })
+        ]);
+      })
       .catch(function (e) { console.error(e); })
       .then(function () {
         if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
         window.addEventListener('hashchange', route);
         applyLang(); applyTheme();
         route();
+        booted = true;
         if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
           navigator.serviceWorker.register('sw.js').catch(function () {});
         }
