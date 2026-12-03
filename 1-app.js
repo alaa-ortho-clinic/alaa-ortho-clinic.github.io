@@ -1323,38 +1323,48 @@
   }
 
   function addPhoto(pid, file, kind) {
-    return compress(file, 1600, 0.82).then(function (full) {
-      return compress(file, 400, 0.7).then(function (thumb) {
-        var m = {
-          id: uid(), patientId: pid, visitId: window.photoVisitId || '', date: todayISO(), kind: kind, note: '',
-          blob: full, thumb: thumb, type: 'image/jpeg'
-        };
-        return DB.put('media', m).then(function () {
-          S.mediaCache[pid] = (S.mediaCache[pid] || []).concat([m]);
+    return loadImg(file).then(function (img) {
+      return drawBlob(img, 1600, 0.82).then(function (full) {
+        return drawBlob(img, 400, 0.7).then(function (thumb) {
+          var m = {
+            id: uid(), patientId: pid, visitId: window.photoVisitId || '', date: todayISO(), kind: kind, note: '',
+            blob: full, thumb: thumb, type: 'image/jpeg'
+          };
+          return DB.put('media', m).then(function () {
+            S.mediaCache[pid] = (S.mediaCache[pid] || []).concat([m]);
+          });
         });
       });
     });
   }
 
-  function compress(file, maxSide, quality) {
+  function loadImg(file) {
     return new Promise(function (res, rej) {
       var url = URL.createObjectURL(file);
       var img = new Image();
-      img.onload = function () {
-        var w = img.naturalWidth, h = img.naturalHeight;
-        var scale = Math.min(1, maxSide / Math.max(w, h));
-        var cw = Math.round(w * scale), ch = Math.round(h * scale);
-        var c = document.createElement('canvas');
-        c.width = cw; c.height = ch;
-        var ctx = c.getContext('2d');
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, cw, ch);
-        ctx.drawImage(img, 0, 0, cw, ch);
-        URL.revokeObjectURL(url);
-        c.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/jpeg', quality);
-      };
+      img.onload = function () { URL.revokeObjectURL(url); res(img); };
       img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('img')); };
       img.src = url;
+    });
+  }
+
+  function drawBlob(img, maxSide, quality) {
+    return new Promise(function (res, rej) {
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) { rej(new Error('img')); return; }
+      var scale = Math.min(1, maxSide / Math.max(w, h));
+      var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+      var c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      var ctx = c.getContext('2d');
+      if (!ctx) { rej(new Error('canvas')); return; }
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, cw, ch);
+      try { ctx.drawImage(img, 0, 0, cw, ch); } catch (e) { rej(e); return; }
+      c.toBlob(function (b) {
+        c.width = 0; c.height = 0;
+        b ? res(b) : rej(new Error('blob'));
+      }, 'image/jpeg', quality);
     });
   }
 
@@ -1878,8 +1888,8 @@
       var kindEl = $('#kinds .chip.on');
       window.promptKindValue = kindEl ? kindEl.getAttribute('data-v') : 'Photo';
       var pid2 = id;
+      pickPhoto(pid2);
       closeSheet();
-      setTimeout(function () { pickPhoto(pid2); }, 120);
       return;
     }
     if (act === 'open-photo') { openPhoto(id, el.getAttribute('data-pid')); return; }
