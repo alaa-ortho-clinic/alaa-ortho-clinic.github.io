@@ -90,6 +90,52 @@
       byIndex: function (s, i, v) { return run(s, 'readonly', function (st) { return st.index(i).getAll(v); }); },
       clear: function (s) { return run(s, 'readwrite', function (st) { return st.clear(); }); },
       bulkPut: function (s, arr) { return run(s, 'readwrite', function (st) { arr.forEach(function (v) { st.put(v); }); }); }
+      ,
+      /* replace every store in ONE transaction: all of it lands, or none of it does */
+      replaceAll: function (data) {
+        var stores = ['patients', 'visits', 'appointments', 'media', 'settings'];
+        return open().then(function (db) {
+          return new Promise(function (res, rej) {
+            var t, fail = null;
+            try {
+              t = db.transaction(stores, 'readwrite');
+            } catch (e) { rej(e); return; }
+            t.oncomplete = function () { res(true); };
+            t.onerror = function () { rej(fail || t.error || new Error('transaction failed')); };
+            t.onabort = function () { rej(fail || t.error || new Error('transaction aborted')); };
+            try {
+              stores.forEach(function (name) { t.objectStore(name).clear(); });
+              (data.patients || []).forEach(function (v) { t.objectStore('patients').put(v); });
+              (data.visits || []).forEach(function (v) { t.objectStore('visits').put(v); });
+              (data.appointments || []).forEach(function (v) { t.objectStore('appointments').put(v); });
+              (data.media || []).forEach(function (v) { t.objectStore('media').put(v); });
+              if (data.settings) t.objectStore('settings').put(data.settings, 'app');
+            } catch (e) {
+              fail = e;
+              try { t.abort(); } catch (e2) {}
+            }
+          });
+        });
+      },
+      /* copy of everything currently stored, for undo */
+      snapshot: function () {
+        var stores = ['patients', 'visits', 'appointments', 'media'];
+        return open().then(function (db) {
+          return new Promise(function (res, rej) {
+            var t = db.transaction(stores.concat(['settings']), 'readonly');
+            var out = { patients: [], visits: [], appointments: [], media: [], settings: null };
+            stores.forEach(function (name) {
+              var r = t.objectStore(name).getAll();
+              r.onsuccess = function () { out[name] = r.result || []; };
+            });
+            var rs = t.objectStore('settings').get('app');
+            rs.onsuccess = function () { out.settings = rs.result || null; };
+            t.oncomplete = function () { res(out); };
+            t.onerror = function () { rej(t.error); };
+            t.onabort = function () { rej(t.error); };
+          });
+        });
+      }
     };
   })();
 
@@ -178,13 +224,27 @@
 
   /* ============ toast ============ */
   var toastTimer = null;
-  function toast(msg) {
+  function toast(msg, actionLabel, actionFn, ms) {
     var t = $('#toast');
     if (!t) return;
     t.textContent = msg;
+    t.classList.remove('act');
+    if (actionLabel && actionFn) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'toast-act';
+      b.textContent = actionLabel;
+      b.addEventListener('click', function () {
+        t.classList.remove('show', 'act');
+        clearTimeout(toastTimer);
+        actionFn();
+      });
+      t.appendChild(b);
+      t.classList.add('act');
+    }
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+    toastTimer = setTimeout(function () { t.classList.remove('show', 'act'); }, ms || (actionLabel ? 9000 : 2600));
   }
 
   /* ============ boot ============ */
@@ -606,6 +666,7 @@
       '<section class="card">' +
       '<div class="card-head"><h2>Backup</h2></div>' +
       '<p class="muted">All data is stored on this phone only. Make a backup regularly and save it to iCloud or your computer.</p>' +
+      '<p class="muted">Restoring checks the whole file first. If anything is wrong with it, nothing on this phone changes.</p>' +
       '<div class="quick"><button class="btn" data-act="backup">Download backup</button>' +
       '<label class="btn">Restore from backup<input id="restore" type="file" accept="application/json" hidden></label></div>' +
       '<p class="muted" id="storage-info">Calculating…</p>' +
@@ -616,7 +677,7 @@
       '<p class="muted">After that, open the app only from the Home Screen icon. If you open the same link in Safari you will see an empty copy, because iPhone keeps the data of each separately. If you entered data in Safari, make a backup and restore it inside the app.</p>' +
       '</section>' +
       '<section class="card"><div class="card-head"><h2>About</h2></div>' +
-      '<p class="muted">Ortho File, version 1.2. Patient data is stored on this device only.</p></section>';
+      '<p class="muted">Ortho File, version 1.3. Patient data is stored on this device only.</p></section>';
   }
 
   /* ============ sheets (forms) ============ */
@@ -999,36 +1060,165 @@
       toast('Backup downloaded');
     }).catch(function (e) { console.error(e); toast('Backup failed'); });
   }
+  var MAX_RECORDS = 50000;
+  var lastRestore = null;   /* snapshot taken just before the last restore, for undo */
+
+  function badFile(msg) { var e = new Error(msg); e.friendly = true; throw e; }
+  function isRecord(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  function hasId(x) { return (typeof x === 'string' && x.trim() !== '') || (typeof x === 'number' && isFinite(x)); }
+
+  /* Read and check the whole file, and decode every photo, without touching stored data.
+     Throws an Error with a short, readable reason when the file cannot be trusted. */
+  function prepareBackup(raw) {
+    if (!isRecord(raw)) badFile('the file is not a backup');
+    if (raw.v != null && isFinite(Number(raw.v)) && Number(raw.v) > 1) badFile('it was made by a newer version of the app');
+    var data = { patients: [], visits: [], appointments: [], media: [] };
+    var label = { patients: 'patient', visits: 'visit', appointments: 'appointment', media: 'photo' };
+    var total = 0;
+    ['patients', 'visits', 'appointments', 'media'].forEach(function (name) {
+      var list = raw[name];
+      if (list == null) return;
+      if (!Array.isArray(list)) badFile('the ' + name + ' list is damaged');
+      var ids = {};
+      list.forEach(function (r, i) {
+        var where = label[name] + ' ' + (i + 1);
+        if (!isRecord(r)) badFile(where + ' is not a record');
+        if (!hasId(r.id)) badFile(where + ' has no id');
+        if (ids[String(r.id)]) badFile('two ' + name + ' share the same id');
+        ids[String(r.id)] = 1;
+        if (name !== 'patients' && !hasId(r.patientId)) badFile(where + ' is not linked to a patient');
+        data[name].push(r);
+        total++;
+      });
+    });
+    if (total > MAX_RECORDS) badFile('it holds too many records for this phone');
+
+    var patientIds = {};
+    data.patients.forEach(function (p) { patientIds[String(p.id)] = 1; });
+    var orphans = 0;
+    ['visits', 'appointments', 'media'].forEach(function (name) {
+      data[name].forEach(function (r) { if (!patientIds[String(r.patientId)]) orphans++; });
+    });
+
+    /* decode every photo now, so a damaged image is found before anything is written */
+    data.media = data.media.map(function (m, i) {
+      var where = 'photo ' + (i + 1);
+      var type = (typeof m.type === 'string' && m.type.trim()) ? m.type.trim() : 'image/jpeg';
+      if (!/^image\//i.test(type)) badFile(where + ' is not an image');
+      if (typeof m.blob !== 'string' || !m.blob) badFile(where + ' has no image data');
+      var b64 = m.blob.replace(/\s+/g, '');
+      if (!b64.length || b64.length % 4 === 1 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) badFile(where + ' has damaged image data');
+      var blob;
+      try { blob = b64ToBlob(b64, type); } catch (e) { badFile(where + ' has damaged image data'); }
+      if (!blob || !blob.size) badFile(where + ' has empty image data');
+      return { id: m.id, patientId: m.patientId, date: m.date, kind: m.kind, note: m.note, type: type, blob: blob };
+    });
+
+    var settings;
+    if (isRecord(raw.settings)) {
+      settings = {
+        clinic: (typeof raw.settings.clinic === 'string' && raw.settings.clinic.trim()) ? raw.settings.clinic.trim() : 'Ortho Clinic',
+        doctor: typeof raw.settings.doctor === 'string' ? raw.settings.doctor : '',
+        interval: (function () { var n = Number(raw.settings.interval); return (isFinite(n) && n >= 1 && n <= 400) ? Math.round(n) : 28; })(),
+        apptTime: /^\d{2}:\d{2}$/.test(String(raw.settings.apptTime || '')) ? String(raw.settings.apptTime) : '16:00'
+      };
+    } else {
+      settings = { clinic: S.settings.clinic, doctor: S.settings.doctor, interval: S.settings.interval, apptTime: S.settings.apptTime };
+    }
+    data.settings = settings;
+
+    var at = (typeof raw.at === 'string' && raw.at.length >= 10) ? raw.at.slice(0, 10) : '';
+    return {
+      data: data,
+      at: at,
+      counts: {
+        patients: data.patients.length,
+        visits: data.visits.length,
+        appointments: data.appointments.length,
+        media: data.media.length,
+        orphans: orphans
+      }
+    };
+  }
+
+  function applyRestored(data) {
+    S.patients = data.patients || [];
+    S.visits = data.visits || [];
+    S.appointments = data.appointments || [];
+    S.settings = Object.assign({ clinic: 'Ortho Clinic', doctor: '', interval: 28, apptTime: '16:00' }, data.settings || {});
+    S.mediaCache = {};
+    revokeUrls();
+  }
+
+  function resetRestoreInput() {
+    var inp = document.getElementById('restore');
+    if (inp) { try { inp.value = ''; } catch (e) {} }
+  }
+
+  function undoRestore() {
+    var snap = lastRestore;
+    if (!snap) { toast('Nothing to undo'); return; }
+    lastRestore = null;
+    toast('Undoing…');
+    DB.replaceAll({
+      patients: snap.patients, visits: snap.visits, appointments: snap.appointments,
+      media: snap.media, settings: snap.settings || S.settings
+    }).then(function () {
+      applyRestored(snap);
+      toast('Previous data is back');
+      go('#/'); route();
+    }).catch(function (e) {
+      lastRestore = snap;
+      console.error(e);
+      toast('Undo failed, nothing was changed');
+    });
+  }
+
   function importBackup(file) {
+    if (!file) return;
     var fr = new FileReader();
+    fr.onerror = function () { toast('Could not read the file'); resetRestoreInput(); };
     fr.onload = function () {
-      try {
-        var data = JSON.parse(fr.result);
-        if (!data || !data.patients) throw new Error('bad');
-        if (!confirm('This will replace all current data with this backup. Are you sure?')) return;
-        Promise.all([DB.clear('patients'), DB.clear('visits'), DB.clear('appointments'), DB.clear('media')])
-          .then(function () {
-            var media = (data.media || []).map(function (m) {
-              return { id: m.id, patientId: m.patientId, date: m.date, kind: m.kind, note: m.note, type: m.type, blob: b64ToBlob(m.blob, m.type) };
-            });
-            return Promise.all([
-              DB.bulkPut('patients', data.patients || []),
-              DB.bulkPut('visits', data.visits || []),
-              DB.bulkPut('appointments', data.appointments || []),
-              DB.bulkPut('media', media)
-            ]);
-          })
-          .then(function () {
-            S.patients = data.patients || [];
-            S.visits = data.visits || [];
-            S.appointments = data.appointments || [];
-            S.settings = Object.assign(S.settings, data.settings || {});
-            S.mediaCache = {};
-            return saveSettings();
-          })
-          .then(function () { toast('Restored'); go('#/'); route(); })
-          .catch(function (e) { console.error(e); toast('Restore failed'); });
-      } catch (e) { toast('Invalid file'); }
+      var plan;
+      var text = String(fr.result || '');
+      if (!text.trim()) { toast('The file is empty'); resetRestoreInput(); return; }
+      var parsed;
+      try { parsed = JSON.parse(text); }
+      catch (e) { toast('Not a backup file (it is not valid JSON)'); resetRestoreInput(); return; }
+      try { plan = prepareBackup(parsed); }
+      catch (e) {
+        console.error(e);
+        toast('This backup was not used: ' + (e && e.message ? e.message : 'it is damaged') + '. Your data is unchanged.');
+        resetRestoreInput();
+        return;
+      }
+      var c = plan.counts;
+      var msg = 'Replace ALL current data with this backup?\n\n' +
+        'Backup contains: ' + c.patients + ' patients, ' + c.visits + ' visits, ' +
+        c.appointments + ' appointments, ' + c.media + ' photos' +
+        (plan.at ? '\nBackup date: ' + plan.at : '') +
+        (c.orphans ? '\n\nNote: ' + c.orphans + ' record(s) point to a patient that is not in this file.' : '') +
+        '\n\nYou can undo right after restoring.';
+      if (!confirm(msg)) { resetRestoreInput(); return; }
+      if (!c.patients && S.patients.length) {
+        if (!confirm('This backup has NO patients, so all ' + S.patients.length + ' patients on this phone will be removed. Continue?')) { resetRestoreInput(); return; }
+      }
+      var snap = null;
+      toast('Restoring…');
+      DB.snapshot()
+        .then(function (s) { snap = s; return DB.replaceAll(plan.data); })
+        .then(function () {
+          applyRestored(plan.data);
+          lastRestore = snap;
+          toast('Restored', 'Undo', undoRestore, 9000);
+          go('#/'); route();
+        })
+        .catch(function (e) {
+          console.error(e);
+          lastRestore = null;
+          toast('Restore failed. Nothing was changed.');
+        })
+        .then(resetRestoreInput);
     };
     fr.readAsText(file);
   }
