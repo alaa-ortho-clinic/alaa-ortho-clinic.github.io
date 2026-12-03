@@ -26,15 +26,15 @@
     if (!d1 || !d2) return 0;
     return Math.round((d2 - d1) / 86400000);
   }
-  var LOC = 'en-US';
+  function LOC() { try { return S.settings.lang === 'ar' ? 'ar-EG' : 'en-US'; } catch (e) { return 'en-US'; } }
   var AR = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
   function fmtLong(iso) {
     var d = toDate(iso); if (!d) return '—';
-    try { return d.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return iso; }
+    try { return d.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return iso; }
   }
   function fmtShort(iso) {
     var d = toDate(iso); if (!d) return '—';
-    try { return d.toLocaleDateString(LOC, { day: 'numeric', month: 'short' }); } catch (e) { return iso; }
+    try { return d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); } catch (e) { return iso; }
   }
   function fmtTime(t) {
     if (!t) return '';
@@ -144,7 +144,7 @@
     patients: [],
     visits: [],
     appointments: [],
-    settings: { clinic: 'Ortho Clinic', doctor: '', interval: 28, apptTime: '16:00' },
+    settings: { clinic: 'Ortho Clinic', doctor: '', interval: 28, apptTime: '16:00', lang: 'en', theme: 'light' },
     mediaCache: {},
     urlCache: {},
     q: '',
@@ -154,6 +154,20 @@
   };
 
   function saveSettings() { return DB.put('settings', S.settings, 'app').catch(function () {}); }
+
+  /* ============ language & theme ============ */
+  var AR_TXT = {"Home": "الرئيسية", "Patients": "المرضى", "Appointments": "المواعيد", "Settings": "الإعدادات", "Attended": "حضر", "No-show": "لم يحضر", "Booked": "محجوز", "Cancelled": "ملغي", "No appointments today": "لا توجد مواعيد اليوم", "Overdue by ": "متأخر بـ ", " day": " يوم", " days": " يوم", "Due today": "مستحق اليوم", "Book": "حجز", "Nobody is due": "لا يوجد مستحقون للمتابعة", "Get started": "ابدأ", "Add your first patient, then record visits, appointments and photos.": "أضف أول مريض، ثم سجّل الزيارات والمواعيد والصور.", "Add first patient": "أضف أول مريض", "Appointments today": "مواعيد اليوم", "All": "الكل", "Due for follow-up": "مستحقون للمتابعة", "In treatment": "تحت العلاج", "Today": "اليوم", " patient": " مريض", " patients": " مرضى", "Search by name, phone or code": "ابحث بالاسم أو التليفون أو الكود", "No results": "لا توجد نتائج", "Last visit ": "آخر زيارة ", "No visits": "لا توجد زيارات", "Active": "نشط", "Follow-up": "متابعة", "Completed": "منتهي", "Visits": "الزيارات", "Plan": "الخطة", "Info": "البيانات", "Photos & X-rays": "الصور والأشعة", "Hygiene": "العناية بالفم", "New visit": "زيارة جديدة", "Appointment": "موعد", "Photo": "صورة", "Patient not found.": "المريض غير موجود.", "Back": "رجوع", "No visits recorded. Tap \"New visit\".": "لا توجد زيارات مسجلة. اضغط \"زيارة جديدة\".", "Next visit": "الزيارة القادمة", "Next: ": "القادمة: ", "Upper: ": "علوي: ", "Lower: ": "سفلي: ", "Next visit plan": "خطة الزيارة القادمة", "Add photos": "أضف صور", "Edit": "تعديل", "Delete": "حذف", "Oral hygiene: ": "العناية بالفم: ", "On time": "في الموعد", "Late": "متأخر", "Broken brackets: ": "براكتس مكسورة: ", "Appliance: ": "الجهاز: ", "Code": "الكود", "Phone": "التليفون", "Sex": "النوع", "Date of birth": "تاريخ الميلاد", "Treatment start": "بداية العلاج", "Appliance type": "نوع الجهاز", "Functional appliance": "الجهاز الوظيفي", "Status": "الحالة", "Diagnosis": "التشخيص", "Medical history": "التاريخ المرضي", "Notes": "ملاحظات", "Edit info": "تعديل البيانات", "Female": "أنثى", "Male": "ذكر", "Fixed": "ثابت", "Removable": "متحرك", "Clear aligners": "تراكيب شفافة", "Other": "أخرى", "No photos or X-rays. Tap \"Photo\" to add.": "لا توجد صور أو أشعة. اضغط \"صورة\" للإضافة.", "Loading…": "جاري التحميل…", "Extra-oral photos": "صور خارج الفم", "Intra-oral photos": "صور داخل الفم", "Radiographs (X-rays)": "الأشعة", "Analysis": "التحاليل", "Extraoral photo": "صورة خارج الفم", "Intraoral photo": "صورة داخل الفم", "Panoramic": "بانوراما", "Cephalometric": "سيفالومترية", "Cephalometric analysis": "تحليل سيفالومتري", "Model analysis": "تحليل النماذج", "Facial analysis": "تحليل الوجه", "No appointments.": "لا توجد مواعيد.", "Summary": "ملخص", "Oral hygiene (latest)": "العناية بالفم (آخر زيارة)", "Appointment time": "الالتزام بالمواعيد", "Breaks brackets": "يكسر البراكتس", "None recorded": "لا يوجد", "Teeth affected": "الأسنان المتأثرة", "Visit history": "سجل الزيارات", "No hygiene or bracket records yet. They are filled in each visit.": "لا توجد سجلات للعناية بالفم أو البراكتس بعد. تُملأ في كل زيارة.", "Yes, in ": "نعم، في ", " visit(s)": " زيارة", "On time in ": "في الموعد ", " of ": " من ", " visits": " زيارة", "Good": "جيدة", "Fair": "متوسطة", "Poor": "ضعيفة", "Central incisor": "قاطع مركزي", "Lateral incisor": "قاطع جانبي", "Canine": "ناب", "1st premolar": "ضاحك أول", "2nd premolar": "ضاحك ثاني", "1st molar": "طاحن أول", "2nd molar": "طاحن ثاني", "3rd molar (wisdom)": "ضرس العقل", "Upper Right": "العلوي الأيمن", "Upper Left": "العلوي الأيسر", "Lower Left": "السفلي الأيسر", "Lower Right": "السفلي الأيمن", "Objectives": "الأهداف", "Treatment objectives": "أهداف العلاج", "Estimated duration (months)": "المدة المتوقعة (بالشهور)", "Extraction": "الخلع", "Teeth to extract (tap to select)": "الأسنان المطلوب خلعها (اضغط للاختيار)", "Extraction pattern / notes": "نمط الخلع / ملاحظات", "IPR": "التقليل بين الأسنان (IPR)", "IPR details": "تفاصيل الـ IPR", "Anchorage": "الثبات (Anchorage)", "Overall anchorage": "الثبات الكلي", "Anchorage: Upper Right": "الثبات: علوي أيمن", "Anchorage: Upper Left": "الثبات: علوي أيسر", "Anchorage: Lower Right": "الثبات: سفلي أيمن", "Anchorage: Lower Left": "الثبات: سفلي أيسر", "Mini-screws": "ميني سكرو", "Mini-screw sites / details": "أماكن الميني سكرو / تفاصيل", "Appliance": "الجهاز", "Other appliances (type, if any)": "أجهزة أخرى (النوع إن وجد)", "Bracket company": "شركة البراكتس", "Bracket brand / system": "ماركة / نظام البراكتس", "Bracket type": "نوع البراكت", "Slot size": "حجم السلوت", "Prescription": "الوصفة (Prescription)", "Upper bonding (teeth, direct/indirect, adhesive)": "تركيب البراكتس العلوية", "Lower bonding (teeth, direct/indirect, adhesive)": "تركيب البراكتس السفلية", "Upper wire sequence (pick wires in order)": "تسلسل الأسلاك العلوية (اختر بالترتيب)", "Lower wire sequence (pick wires in order)": "تسلسل الأسلاك السفلية (اختر بالترتيب)", "Wire sequence notes": "ملاحظات تسلسل الأسلاك", "Mechanics": "الميكانيكا", "Expansion": "التوسيع", "Distalization / molar correction": "تحريك الأضراس للخلف / تصحيحها", "Space closure": "غلق الفراغات", "Elastics": "المطاطات", "Other auxiliaries": "أجزاء مساعدة أخرى", "Finishing and retention": "الإنهاء والتثبيت", "Retention plan": "خطة التثبيت", "Other plan notes": "ملاحظات أخرى للخطة", "Yes": "نعم", "No": "لا", "Not decided": "لم يُحدد", "No treatment plan yet. Tap \"Edit plan\".": "لا توجد خطة علاج بعد. اضغط \"تعديل الخطة\".", "Edit plan": "تعديل الخطة", "Treatment plan": "خطة العلاج", "Name *": "الاسم *", "Medical history / allergies": "التاريخ المرضي / الحساسية", "Follow-up interval (days)": "مدة المتابعة (بالأيام)", "Choose photo": "اختر صورة", "Remove photo": "إزالة الصورة", "New patient": "مريض جديد", "Edit patient": "تعديل المريض", "Save": "حفظ", "Cancel": "إلغاء", "Date": "التاريخ", "Upper wire": "السلك العلوي", "Lower wire": "السلك السفلي", "Procedures": "الإجراءات", "Oral hygiene": "العناية بالفم", "Kept appointment time": "الالتزام بالموعد", "Broken brackets (tap the teeth)": "البراكتس المكسورة (اضغط على الأسنان)", "Appliance placed (type, if any)": "الجهاز المركّب (النوع إن وجد)", "Visit notes": "ملاحظات الزيارة", "Photos for this visit": "صور هذه الزيارة", "Next appointment": "الموعد القادم", "Plan for next visit (what to do)": "خطة الزيارة القادمة (المطلوب عمله)", "Edit visit": "تعديل الزيارة", "No new photos selected": "لم يتم اختيار صور", "Wire change": "تغيير سلك", "Ligation": "ربط", "Deligation": "فك ربط", "Bracket bonding upper": "تركيب براكتس علوي", "Bracket bonding lower": "تركيب براكتس سفلي", "Bands": "حلقات", "Mini-screw": "ميني سكرو", "Appliance placement": "تركيب جهاز", "Appliance removal": "إزالة جهاز", "Retainer": "مثبت", "X-ray": "أشعة", "Impression": "طبعة", "Cleaning": "تنظيف", "Patient": "المريض", "Time": "الوقت", "Note": "ملاحظة", "New appointment": "موعد جديد", "e.g. Wire change": "مثال: تغيير سلك", "Previous day": "اليوم السابق", "Next day": "اليوم التالي", "No appointments on this day": "لا توجد مواعيد في هذا اليوم", "Export to calendar": "تصدير إلى التقويم", "Download calendar file": "تحميل ملف التقويم", "Exports upcoming appointments as a file that opens in the iPhone Calendar, with a reminder 30 minutes before each appointment.": "يصدّر المواعيد القادمة في ملف يفتح في تقويم الآيفون، مع تذكير قبل كل موعد بـ 30 دقيقة.", "Clinic name": "اسم العيادة", "Doctor name": "اسم الدكتور", "Default appointment time": "وقت الموعد الافتراضي", "Backup": "النسخ الاحتياطي", "Download backup": "تحميل نسخة احتياطية", "Restore from backup": "استرجاع من نسخة احتياطية", "Calculating…": "جاري الحساب…", "All data is stored on this phone only. Make a backup regularly and save it to iCloud or your computer.": "كل البيانات محفوظة على هذا التليفون فقط. اعمل نسخة احتياطية بانتظام واحفظها في iCloud أو على الكمبيوتر.", "Restoring checks the whole file first. If anything is wrong with it, nothing on this phone changes.": "الاسترجاع يفحص الملف كله أولًا. لو فيه أي مشكلة، لا يتغير شيء على التليفون.", "On iPhone": "على الآيفون", "About": "حول التطبيق", "Language": "اللغة", "Theme": "المظهر", "Light": "فاتح", "Dark": "داكن", "Plan saved": "تم حفظ الخطة", "Updated": "تم التحديث", "Patient added": "تمت إضافة المريض", "Enter a name": "اكتب الاسم", "Visit saved": "تم حفظ الزيارة", "Appointment saved": "تم حفظ الموعد", "Choose a patient": "اختر مريضًا", "Deleted": "تم الحذف", "Saved": "تم الحفظ", "Added": "تمت الإضافة", "Failed to upload photo": "فشل رفع الصورة", "Failed to load photo": "فشل تحميل الصورة", "Delete this visit?": "حذف هذه الزيارة؟", "Delete this appointment?": "حذف هذا الموعد؟", "Delete this photo?": "حذف هذه الصورة؟", "Some photos failed": "بعض الصور فشلت", " photo(s) will be saved with this visit": " صورة ستحفظ مع هذه الزيارة", "Add photos to this visit": "أضف صورًا لهذه الزيارة", "Add photo or X-ray": "إضافة صورة أو أشعة", "Choose photos": "اختر الصور", "Delete photo": "حذف الصورة", "Close": "إغلاق", "Open the file to add it to Calendar": "افتح الملف لإضافته إلى التقويم", "Preparing…": "جاري التجهيز…", "Backup downloaded": "تم تحميل النسخة الاحتياطية", "Backup failed": "فشل النسخ الاحتياطي", "Restoring…": "جاري الاسترجاع…", "Restored": "تم الاسترجاع", "Undo": "تراجع", "Previous data is back": "عادت البيانات السابقة", "Undo failed, nothing was changed": "فشل التراجع، لم يتغير شيء", "Restore failed. Nothing was changed.": "فشل الاسترجاع. لم يتغير شيء.", "Could not read the file": "تعذر قراءة الملف", "The file is empty": "الملف فارغ", "Not a backup file (it is not valid JSON)": "ليس ملف نسخة احتياطية (ليس JSON صالحًا)", "Undoing\u2026": "\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u0631\u0627\u062c\u0639\u2026", "Nothing to undo": "لا يوجد شيء للتراجع", "— Choose wire —": "— اختر السلك —", "No wires added yet": "لم تُضف أسلاك بعد", "Add": "إضافة", "Due next week": "مستحقون الأسبوع القادم", "Used: ": "المستخدم: ", " MB of ": " ميجا من ", " MB available.": " ميجا متاحة.", "Ortho File, version 1.4. Patient data is stored on this device only.": "Ortho File، الإصدار 1.4. بيانات المرضى محفوظة على هذا الجهاز فقط.", "After that, open the app only from the Home Screen icon. If you open the same link in Safari you will see an empty copy, because iPhone keeps the data of each separately. If you entered data in Safari, make a backup and restore it inside the app.": "بعدها افتح التطبيق من أيقونة الشاشة الرئيسية فقط. لو فتحت نفس اللينك في Safari هتشوف نسخة فاضية، لأن الآيفون يحفظ بيانات كل واحد على حدة. لو أدخلت بيانات في Safari، اعمل نسخة احتياطية واسترجعها داخل التطبيق."};
+  function t(s) { return (S.settings.lang === 'ar' && AR_TXT[s]) || s; }
+  function applyLang() {
+    var ar = S.settings.lang === 'ar';
+    try {
+      document.documentElement.lang = ar ? 'ar' : 'en';
+      document.documentElement.dir = ar ? 'rtl' : 'ltr';
+    } catch (e) {}
+  }
+  function applyTheme() {
+    try { document.documentElement.setAttribute('data-theme', S.settings.theme === 'dark' ? 'dark' : 'light'); } catch (e) {}
+  }
 
   /* ============ data helpers ============ */
   function patientById(id) { for (var i = 0; i < S.patients.length; i++) if (S.patients[i].id === id) return S.patients[i]; return null; }
@@ -276,6 +290,7 @@
       .then(function () {
         if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
         window.addEventListener('hashchange', route);
+        applyLang(); applyTheme();
         route();
         if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
           navigator.serviceWorker.register('sw.js').catch(function () {});
@@ -356,10 +371,10 @@
 
   function nav(active) {
     var items = [
-      ['home', '#/', 'Home'],
-      ['users', '#/patients', 'Patients'],
-      ['cal', '#/appts', 'Appointments'],
-      ['gear', '#/settings', 'Settings']
+      ['home', '#/', t('Home')],
+      ['users', '#/patients', t('Patients')],
+      ['cal', '#/appts', t('Appointments')],
+      ['gear', '#/settings', t('Settings')]
     ];
     return '<nav class="tabbar">' + items.map(function (it) {
       return '<a href="' + it[1] + '" class="tab' + (active === it[0] ? ' on' : '') + '">' + icon(it[0]) + '<span>' + it[2] + '</span></a>';
@@ -387,6 +402,11 @@
       .map(function (p) { return { p: p, due: nextDue(p) }; })
       .filter(function (x) { return x.due && x.due <= today; })
       .sort(function (a, b) { return a.due < b.due ? -1 : 1; });
+    var weekEnd = addDays(today, 7);
+    var dueSoon = S.patients.filter(function (p) { return (p.status || 'Active') !== 'Completed'; })
+      .map(function (p) { return { p: p, due: nextDue(p) }; })
+      .filter(function (x) { return x.due && x.due > today && x.due <= weekEnd; })
+      .sort(function (a, b) { return a.due < b.due ? -1 : 1; });
 
     var apptRows = list.length ? list.map(function (a) {
       var p = patientById(a.patientId) || { name: '—', code: '' };
@@ -397,18 +417,18 @@
         '</a>' +
         '<div class="row-time">' + fmtTime(a.at.slice(11, 16)) + '</div>' +
         '<div class="row-actions">' +
-        '<button class="mini ok" data-act="appt-status" data-id="' + a.id + '" data-status="Attended">Attended</button>' +
-        '<button class="mini no" data-act="appt-status" data-id="' + a.id + '" data-status="No-show">No-show</button>' +
+        '<button class="mini ok" data-act="appt-status" data-id="' + a.id + '" data-status="Attended">' + t('Attended') + '</button>' +
+        '<button class="mini no" data-act="appt-status" data-id="' + a.id + '" data-status="No-show">' + t('No-show') + '</button>' +
         '</div></li>';
-    }).join('') : '<li class="empty">No appointments today</li>';
+    }).join('') : '<li class="empty">' + t('No appointments today') + '</li>';
 
     var dueRows = due.length ? due.slice(0, 12).map(function (x) {
       var late = diffDays(x.due, today);
       return '<li class="row"><a class="row-main" href="#/patient/' + x.p.id + '">' +
         '<div class="row-title">' + esc(x.p.name) + '</div>' +
-        '<div class="row-sub">' + (late > 0 ? 'Overdue by ' + late + (late === 1 ? ' day' : ' days') : 'Due today') + '</div></a>' +
-        '<button class="mini" data-act="quick-appt" data-id="' + x.p.id + '">Book</button></li>';
-    }).join('') : '<li class="empty">Nobody is due</li>';
+        '<div class="row-sub">' + (late > 0 ? t('Overdue by ') + late + (late === 1 ? t(' day') : t(' days')) : t('Due today')) + '</div></a>' +
+        '<button class="mini" data-act="quick-appt" data-id="' + x.p.id + '">' + t('Book') + '</button></li>';
+    }).join('') : '<li class="empty">' + t('Nobody is due') + '</li>';
 
     return '' +
       '<header class="topbar">' +
@@ -416,19 +436,27 @@
       '<button class="fab-sm" data-act="new-patient" aria-label="New patient">+</button>' +
       '</header>' +
       '<div class="stats">' +
-      '<div class="stat"><b>' + S.patients.length + '</b><span>Patients</span></div>' +
-      '<div class="stat"><b>' + countByStatus('Active') + '</b><span>In treatment</span></div>' +
-      '<div class="stat"><b>' + list.length + '</b><span>Today</span></div>' +
+      '<div class="stat"><b>' + S.patients.length + '</b><span>' + t('Patients') + '</span></div>' +
+      '<div class="stat"><b>' + countByStatus('Active') + '</b><span>' + t('In treatment') + '</span></div>' +
+      '<div class="stat"><b>' + list.length + '</b><span>' + t('Today') + '</span></div>' +
       '</div>' +
-      (S.patients.length === 0 ? '<section class="card start"><h2>Get started</h2><p class="muted">Add your first patient, then record visits, appointments and photos.</p><button class="btn primary" data-act="new-patient">Add first patient</button></section>' : '') +
+      (S.patients.length === 0 ? '<section class="card start"><h2>' + t('Get started') + '</h2><p class="muted">' + t('Add your first patient, then record visits, appointments and photos.') + '</p><button class="btn primary" data-act="new-patient">' + t('Add first patient') + '</button></section>' : '') +
       '<section class="card">' +
-      '<div class="card-head"><h2>Appointments today</h2><a class="link" href="#/appts">All</a></div>' +
+      '<div class="card-head"><h2>' + t('Appointments today') + '</h2><a class="link" href="#/appts">' + t('All') + '</a></div>' +
       '<ul class="list">' + apptRows + '</ul>' +
       '</section>' +
       '<section class="card">' +
-      '<div class="card-head"><h2>Due for follow-up</h2><span class="pill">' + due.length + '</span></div>' +
+      '<div class="card-head"><h2>' + t('Due for follow-up') + '</h2><span class="pill">' + due.length + '</span></div>' +
       '<ul class="list">' + dueRows + '</ul>' +
-      '</section>';
+      '</section>' +
+      (dueSoon.length ? '<section class="card">' +
+      '<div class="card-head"><h2>' + t('Due next week') + '</h2><span class="pill">' + dueSoon.length + '</span></div>' +
+      '<ul class="list">' + dueSoon.slice(0, 12).map(function (x) {
+        return '<li class="row"><a class="row-main" href="#/patient/' + x.p.id + '">' +
+          '<div class="row-title">' + esc(x.p.name) + '</div>' +
+          '<div class="row-sub">' + fmtLong(x.due) + '</div></a>' +
+          '<button class="mini" data-act="quick-appt" data-id="' + x.p.id + '">' + t('Book') + '</button></li>';
+      }).join('') + '</ul></section>' : '');
   }
 
   /* ============ patients ============ */
@@ -461,7 +489,7 @@
         window.pendingAvatar = d;
         var el = document.getElementById('av-prev');
         if (el) el.innerHTML = '<img class="avatar lg" src="' + d + '" alt="">';
-      }).catch(function () { toast('Failed to load photo'); });
+      }).catch(function () { toast(t('Failed to load photo')); });
     };
     inp.click();
   }
@@ -484,18 +512,18 @@
       var late = due && due <= today ? diffDays(due, today) : -1;
       return '<li class="row ' + gcls(p) + '"><a class="row-av" href="#/patient/' + p.id + '">' + avatarHTML(p) + '</a><a class="row-main" href="#/patient/' + p.id + '">' +
         '<div class="row-title">' + esc(p.name) + '<span class="tag">' + esc(p.code || '') + '</span></div>' +
-        '<div class="row-sub">' + (lv ? 'Last visit ' + fmtShort(lv.date) : 'No visits') +
-        (late > 0 ? ' · Overdue by ' + late + (late === 1 ? ' day' : ' days') : '') + '</div></a>' +
+        '<div class="row-sub">' + (lv ? t('Last visit ') + fmtShort(lv.date) : t('No visits')) +
+        (late > 0 ? ' · ' + t('Overdue by ') + late + (late === 1 ? t(' day') : t(' days')) : '') + '</div></a>' +
         '<span class="dot ' + (p.status === 'Completed' ? 'grey' : (late > 0 ? 'red' : 'green')) + '"></span></li>';
-    }).join('') : '<li class="empty">No results</li>';
+    }).join('') : '<li class="empty">' + t('No results') + '</li>';
 
     var filters = ['All', 'Active', 'Follow-up', 'Completed'];
     return '' +
-      '<header class="topbar"><div><h1>Patients</h1><p class="sub">' + S.patients.length + (S.patients.length === 1 ? ' patient' : ' patients') + '</p></div>' +
+      '<header class="topbar"><div><h1>' + t('Patients') + '</h1><p class="sub">' + S.patients.length + (S.patients.length === 1 ? t(' patient') : t(' patients')) + '</p></div>' +
       '<button class="fab-sm" data-act="new-patient" aria-label="New patient">+</button></header>' +
-      '<div class="search"><input id="q" type="search" placeholder="Search by name, phone or code" value="' + esc(S.q) + '"></div>' +
+      '<div class="search"><input id="q" type="search" placeholder="' + t('Search by name, phone or code') + '" value="' + esc(S.q) + '"></div>' +
       '<div class="chips">' + filters.map(function (f) {
-        return '<button class="chip' + (S.filter === f ? ' on' : '') + '" data-act="filter" data-v="' + f + '">' + f + '</button>';
+        return '<button class="chip' + (S.filter === f ? ' on' : '') + '" data-act="filter" data-v="' + f + '">' + t(f) + '</button>';
       }).join('') + '</div>' +
       '<section class="card"><ul class="list">' + rows + '</ul></section>';
   }
@@ -508,23 +536,24 @@
   }
   function viewPatientInner(id) {
     var p = patientById(id);
-    if (!p) return '<div class="card"><p>Patient not found.</p><a class="btn" href="#/patients">Back</a></div>';
-    var tabs = [['visits', 'Visits'], ['plan', 'Plan'], ['info', 'Info'], ['photos', 'Photos & X-rays'], ['appts', 'Appointments']];
+    if (!p) return '<div class="card"><p>' + t('Patient not found.') + '</p><a class="btn" href="#/patients">' + t('Back') + '</a></div>';
+    var tabs = [['visits', t('Visits')], ['plan', t('Plan')], ['info', t('Info')], ['photos', t('Photos & X-rays')], ['hygiene', t('Hygiene')], ['appts', t('Appointments')]];
     var body = '';
     if (S.tab === 'visits') body = tabVisits(p);
     else if (S.tab === 'plan') body = tabPlan(p);
     else if (S.tab === 'info') body = tabInfo(p);
     else if (S.tab === 'photos') body = tabPhotos(p);
+    else if (S.tab === 'hygiene') body = tabHygiene(p);
     else body = tabAppts(p);
 
     return '' +
-      '<header class="topbar"><a class="back" href="#/patients" aria-label="Back">‹</a>' + avatarHTML(p) +
+      '<header class="topbar"><a class="back" href="#/patients" aria-label="Back">' + (S.settings.lang === 'ar' ? '›' : '‹') + '</a>' + avatarHTML(p) +
       '<div class="grow"><h1>' + esc(p.name) + '</h1><p class="sub">' + [p.code, p.type, p.phone].filter(Boolean).map(esc).join(' · ') + '</p></div>' +
       '<button class="icon-btn" data-act="edit-patient" data-id="' + p.id + '" aria-label="Edit">✎</button></header>' +
       '<div class="quick">' +
-      '<button class="btn primary" data-act="new-visit" data-id="' + p.id + '">New visit</button>' +
-      '<button class="btn" data-act="new-appt" data-id="' + p.id + '">Appointment</button>' +
-      '<button class="btn" data-act="add-photo" data-id="' + p.id + '">Photo</button>' +
+      '<button class="btn primary" data-act="new-visit" data-id="' + p.id + '">' + t('New visit') + '</button>' +
+      '<button class="btn" data-act="new-appt" data-id="' + p.id + '">' + t('Appointment') + '</button>' +
+      '<button class="btn" data-act="add-photo" data-id="' + p.id + '">' + t('Photo') + '</button>' +
       '</div>' +
       '<div class="chips tabs">' + tabs.map(function (t) {
         return '<button class="chip' + (S.tab === t[0] ? ' on' : '') + '" data-act="tab" data-v="' + t[0] + '">' + t[1] + '</button>';
@@ -542,36 +571,38 @@
 
   function tabVisits(p) {
     var vs = visitsOf(p.id);
-    if (!vs.length) return '<section class="card"><p class="empty">No visits recorded. Tap "New visit".</p></section>';
+    if (!vs.length) return '<section class="card"><p class="empty">' + t('No visits recorded. Tap "New visit".') + '</p></section>';
     var lastP = vs.filter(function (v) { return v.nextPlan || v.nextDate; })[0];
-    var banner = lastP && lastP.nextPlan ? '<section class="card nextbanner"><b>Next visit' + (lastP.nextDate ? ' · ' + fmtLong(lastP.nextDate) : '') + '</b><div class="pre">' + esc(lastP.nextPlan) + '</div></section>' : '';
+    var banner = lastP && lastP.nextPlan ? '<section class="card nextbanner"><b>' + t('Next visit') + (lastP.nextDate ? ' · ' + fmtLong(lastP.nextDate) : '') + '</b><div class="pre">' + esc(lastP.nextPlan) + '</div></section>' : '';
     return banner + '<section class="card">' + vs.map(function (v) {
       return '<article class="visit">' +
         '<div class="visit-head"><b>' + fmtLong(v.date) + '</b>' +
-        (v.nextDate ? '<span class="pill">Next: ' + fmtShort(v.nextDate) + '</span>' : '') + '</div>' +
+        (v.nextDate ? '<span class="pill">' + t('Next: ') + fmtShort(v.nextDate) + '</span>' : '') + '</div>' +
         (v.upper || v.lower ? '<div class="wires">' +
-          '<span class="wire">Upper: ' + esc(v.upper || '—') + '</span>' +
-          '<span class="wire">Lower: ' + esc(v.lower || '—') + '</span></div>' : '') +
-        (v.procedures && v.procedures.length ? '<div class="procs">' + v.procedures.map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+          '<span class="wire">' + t('Upper: ') + esc(v.upper || '—') + '</span>' +
+          '<span class="wire">' + t('Lower: ') + esc(v.lower || '—') + '</span></div>' : '') +
+        (v.procedures && v.procedures.length ? '<div class="procs">' + v.procedures.map(function (x) { return '<span class="tag">' + esc(t(x)) + '</span>'; }).join('') + '</div>' : '') +
+        (v.hygiene || v.punctual || v.appliance ? '<div class="procs">' + (v.hygiene ? '<span class="tag">' + t('Oral hygiene: ') + esc(t(v.hygiene)) + '</span>' : '') + (v.punctual ? '<span class="tag">' + esc(t(v.punctual)) + '</span>' : '') + (v.appliance ? '<span class="tag">' + t('Appliance: ') + esc(v.appliance) + '</span>' : '') + '</div>' : '') +
+        (v.broken ? '<p class="note"><b>' + t('Broken brackets: ') + '</b>' + esc(teethText(v.broken).replace(/\n/g, ' \u00b7 ')) + '</p>' : '') +
         (v.notes ? '<p class="note">' + esc(v.notes) + '</p>' : '') +
-        (v.nextPlan ? '<div class="nextplan"><b>Next visit plan</b>' + esc(v.nextPlan) + '</div>' : '') +
+        (v.nextPlan ? '<div class="nextplan"><b>' + t('Next visit plan') + '</b>' + esc(v.nextPlan) + '</div>' : '') +
         visitPhotos(v) +
-        '<div class="visit-actions"><button class="mini" data-act="add-photo" data-id="' + v.patientId + '" data-vid="' + v.id + '">Add photos</button><button class="mini" data-act="edit-visit" data-id="' + v.id + '">Edit</button>' +
-        '<button class="mini danger" data-act="del-visit" data-id="' + v.id + '">Delete</button></div>' +
+        '<div class="visit-actions"><button class="mini" data-act="add-photo" data-id="' + v.patientId + '" data-vid="' + v.id + '">' + t('Add photos') + '</button><button class="mini" data-act="edit-visit" data-id="' + v.id + '">' + t('Edit') + '</button>' +
+        '<button class="mini danger" data-act="del-visit" data-id="' + v.id + '">' + t('Delete') + '</button></div>' +
         '</article>';
     }).join('') + '</section>';
   }
 
   function tabInfo(p) {
     var rows = [
-      ['Code', p.code], ['Phone', p.phone], ['Sex', p.sex], ['Date of birth', p.birth],
-      ['Treatment start', p.start], ['Appliance type', p.type], ['Status', p.status],
-      ['Diagnosis', p.dx], ['Medical history', p.history], ['Notes', p.notes]
+      [t('Code'), p.code], [t('Phone'), p.phone], [t('Sex'), t(p.sex)], [t('Date of birth'), p.birth],
+      [t('Treatment start'), p.start], [t('Appliance type'), t(p.type)], [t('Functional appliance'), p.functional], [t('Status'), t(p.status)],
+      [t('Diagnosis'), p.dx], [t('Medical history'), p.history], [t('Notes'), p.notes]
     ];
     return '<section class="card"><dl class="dl">' + rows.map(function (r) {
       return '<div><dt>' + r[0] + '</dt><dd>' + (esc(r[1]) || '—') + '</dd></div>';
     }).join('') + '</dl>' +
-      '<div class="visit-actions"><button class="mini" data-act="edit-patient" data-id="' + p.id + '">Edit info</button></div></section>';
+      '<div class="visit-actions"><button class="mini" data-act="edit-patient" data-id="' + p.id + '">' + t('Edit info') + '</button></div></section>';
   }
 
   var PSECTIONS = [
@@ -580,11 +611,11 @@
     ['Radiographs (X-rays)', function (k) { return /^(panoramic|cephalometric|cbct)$/i.test(k); }],
     ['Analysis', function (k) { return /analysis/i.test(k); }],
     ['Other', function () { return true; }]
-  ];
+  ].map(function (x) { return [t(x[0]), x[1]]; });
   function tabPhotos(p) {
     var list = S.mediaCache[p.id];
-    if (!list) return '<section class="card"><p class="empty">Loading…</p></section>';
-    if (!list.length) return '<section class="card"><p class="empty">No photos or X-rays. Tap "Photo" to add.</p></section>';
+    if (!list) return '<section class="card"><p class="empty">' + t('Loading…') + '</p></section>';
+    if (!list.length) return '<section class="card"><p class="empty">' + t('No photos or X-rays. Tap "Photo" to add.') + '</p></section>';
     list = list.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     var used = {}, out = '';
     PSECTIONS.forEach(function (sec) {
@@ -595,7 +626,7 @@
         var src = objUrl(m.thumb || m.blob, 'm' + m.id);
         return '<figure class="ph" data-act="open-photo" data-id="' + m.id + '" data-pid="' + p.id + '">' +
           '<img src="' + src + '" alt="' + esc(m.kind || '') + '">' +
-          '<figcaption>' + esc(m.kind || '') + ' · ' + fmtShort(m.date) + '</figcaption></figure>';
+          '<figcaption>' + esc(t(m.kind || '')) + ' · ' + fmtShort(m.date) + '</figcaption></figure>';
       }).join('') + '</div></section>';
     });
     return out;
@@ -603,14 +634,44 @@
 
   function tabAppts(p) {
     var list = apptsOf(p.id);
-    if (!list.length) return '<section class="card"><p class="empty">No appointments.</p></section>';
+    if (!list.length) return '<section class="card"><p class="empty">' + t('No appointments.') + '</p></section>';
     var rows = list.map(function (a) {
       var d = a.at.slice(0, 10);
       return '<li class="row"><div class="row-main"><div class="row-title">' + fmtLong(d) + '</div>' +
-        '<div class="row-sub">' + fmtTime(a.at.slice(11, 16)) + ' · ' + esc(a.status) + (a.note ? ' · ' + esc(a.note) : '') + '</div></div>' +
-        '<button class="mini danger" data-act="del-appt" data-id="' + a.id + '">Delete</button></li>';
+        '<div class="row-sub">' + fmtTime(a.at.slice(11, 16)) + ' · ' + esc(t(a.status)) + (a.note ? ' · ' + esc(a.note) : '') + '</div></div>' +
+        '<button class="mini danger" data-act="del-appt" data-id="' + a.id + '">' + t('Delete') + '</button></li>';
     }).join('');
     return '<section class="card"><ul class="list">' + rows + '</ul></section>';
+  }
+
+  function tabHygiene(p) {
+    var vs = visitsOf(p.id);
+    var rec = vs.filter(function (v) { return v.hygiene || v.punctual || v.broken; });
+    if (!rec.length) return '<section class="card"><p class="empty">' + t('No hygiene or bracket records yet. They are filled in each visit.') + '</p></section>';
+    var hv = rec.filter(function (v) { return v.hygiene; })[0];
+    var pv = rec.filter(function (v) { return v.punctual; });
+    var onTime = pv.filter(function (v) { return v.punctual === 'On time'; }).length;
+    var bv = rec.filter(function (v) { return v.broken; });
+    var count = {};
+    bv.forEach(function (v) {
+      String(v.broken || '').split(',').forEach(function (c) { if (c) count[c] = (count[c] || 0) + 1; });
+    });
+    var codes = Object.keys(count).sort();
+    var hist = rec.map(function (v) {
+      var parts = [];
+      if (v.hygiene) parts.push(t('Oral hygiene: ') + t(v.hygiene));
+      if (v.punctual) parts.push(t(v.punctual));
+      if (v.broken) parts.push(t('Broken brackets: ') + String(v.broken).split(',').filter(Boolean).map(function (c) { return c + ' ' + t(TNAMES[c % 10]); }).join(', '));
+      return '<li class="row"><div class="row-main"><div class="row-title">' + fmtLong(v.date) + '</div>' +
+        '<div class="row-sub">' + esc(parts.join(' \u00b7 ')) + '</div></div></li>';
+    }).join('');
+    return '<section class="card"><div class="card-head"><h2>' + t('Summary') + '</h2></div><dl class="dl">' +
+      '<div><dt>' + t('Oral hygiene (latest)') + '</dt><dd>' + esc(hv ? t(hv.hygiene) : '—') + '</dd></div>' +
+      '<div><dt>' + t('Appointment time') + '</dt><dd>' + (pv.length ? t('On time in ') + onTime + t(' of ') + pv.length + t(' visits') : '—') + '</dd></div>' +
+      '<div><dt>' + t('Breaks brackets') + '</dt><dd>' + (codes.length ? t('Yes, in ') + bv.length + t(' visit(s)') : t('None recorded')) + '</dd></div>' +
+      (codes.length ? '<div><dt>' + t('Teeth affected') + '</dt><dd>' + esc(codes.map(function (c) { return c + ' ' + t(TNAMES[c % 10]); }).join(', ')) + '</dd></div>' : '') +
+      '</dl></section>' +
+      '<section class="card"><div class="card-head"><h2>' + t('Visit history') + '</h2></div><ul class="list">' + hist + '</ul></section>';
   }
 
   /* ============ appointments ============ */
@@ -621,25 +682,25 @@
       var p = patientById(a.patientId) || { name: '—', code: '' };
       return '<li class="row"><div class="row-time">' + fmtTime(a.at.slice(11, 16)) + '</div>' +
         '<a class="row-main" href="#/patient/' + a.patientId + '"><div class="row-title">' + esc(p.name) + '</div>' +
-        '<div class="row-sub">' + esc(a.status) + (a.note ? ' · ' + esc(a.note) : '') + '</div></a>' +
+        '<div class="row-sub">' + esc(t(a.status)) + (a.note ? ' · ' + esc(a.note) : '') + '</div></a>' +
         '<div class="row-actions">' +
-        '<button class="mini ok" data-act="appt-status" data-id="' + a.id + '" data-status="Attended">Attended</button>' +
-        '<button class="mini no" data-act="appt-status" data-id="' + a.id + '" data-status="No-show">No-show</button>' +
+        '<button class="mini ok" data-act="appt-status" data-id="' + a.id + '" data-status="Attended">' + t('Attended') + '</button>' +
+        '<button class="mini no" data-act="appt-status" data-id="' + a.id + '" data-status="No-show">' + t('No-show') + '</button>' +
         '</div></li>';
-    }).join('') : '<li class="empty">No appointments on this day</li>';
+    }).join('') : '<li class="empty">' + t('No appointments on this day') + '</li>';
 
     return '' +
-      '<header class="topbar"><div><h1>Appointments</h1><p class="sub">' + fmtLong(d) + '</p></div>' +
+      '<header class="topbar"><div><h1>' + t('Appointments') + '</h1><p class="sub">' + fmtLong(d) + '</p></div>' +
       '<button class="fab-sm" data-act="new-appt" aria-label="New appointment">+</button></header>' +
       '<div class="daybar">' +
-      '<button class="btn sm" data-act="day" data-d="-1">Previous day</button>' +
+      '<button class="btn sm" data-act="day" data-d="-1">' + t('Previous day') + '</button>' +
       '<input type="date" id="apptDate" value="' + d + '">' +
-      '<button class="btn sm" data-act="day" data-d="1">Next day</button>' +
+      '<button class="btn sm" data-act="day" data-d="1">' + t('Next day') + '</button>' +
       '</div>' +
       '<section class="card"><ul class="list">' + rows + '</ul></section>' +
-      '<section class="card"><div class="card-head"><h2>Export to calendar</h2></div>' +
-      '<p class="muted">Exports upcoming appointments as a file that opens in the iPhone Calendar, with a reminder 30 minutes before each appointment.</p>' +
-      '<button class="btn" data-act="ics">Download calendar file</button></section>';
+      '<section class="card"><div class="card-head"><h2>' + t('Export to calendar') + '</h2></div>' +
+      '<p class="muted">' + t('Exports upcoming appointments as a file that opens in the iPhone Calendar, with a reminder 30 minutes before each appointment.') + '</p>' +
+      '<button class="btn" data-act="ics">' + t('Download calendar file') + '</button></section>';
   }
 
   /* ============ settings ============ */
@@ -649,35 +710,39 @@
     if (!navigator.storage || !navigator.storage.estimate) { elx.textContent = ''; return; }
     navigator.storage.estimate().then(function (e) {
       var mb = function (b) { return (b / 1048576).toFixed(1); };
-      elx.textContent = 'Used: ' + mb(e.usage || 0) + ' MB of ' + mb(e.quota || 0) + ' MB available.';
+      elx.textContent = t('Used: ') + mb(e.usage || 0) + t(' MB of ') + mb(e.quota || 0) + t(' MB available.');
     }).catch(function () { elx.textContent = ''; });
   }
 
   function viewSettings() {
     return '' +
-      '<header class="topbar"><div><h1>Settings</h1></div></header>' +
+      '<header class="topbar"><div><h1>' + t('Settings') + '</h1></div></header>' +
       '<section class="card">' +
-      '<div class="field"><label>Clinic name</label><input id="set-clinic" value="' + esc(S.settings.clinic) + '"></div>' +
-      '<div class="field"><label>Doctor name</label><input id="set-doctor" value="' + esc(S.settings.doctor) + '"></div>' +
-      '<div class="field"><label>Follow-up interval (days)</label><input id="set-interval" type="number" inputmode="numeric" value="' + esc(S.settings.interval) + '"></div>' +
-      '<div class="field"><label>Default appointment time</label><input id="set-apptTime" type="time" value="' + esc(S.settings.apptTime) + '"></div>' +
-      '<button class="btn primary" data-act="save-settings">Save</button>' +
+      '<div class="two">' +
+      '<div class="field"><label>' + t('Language') + '</label><select id="set-lang">' + [['en', 'English'], ['ar', 'العربية']].map(function (o) { return '<option value="' + o[0] + '"' + ((S.settings.lang || 'en') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>' + t('Theme') + '</label><select id="set-theme">' + [['light', t('Light')], ['dark', t('Dark')]].map(function (o) { return '<option value="' + o[0] + '"' + ((S.settings.theme || 'light') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+      '</div>' +
+      '<div class="field"><label>' + t('Clinic name') + '</label><input id="set-clinic" value="' + esc(S.settings.clinic) + '"></div>' +
+      '<div class="field"><label>' + t('Doctor name') + '</label><input id="set-doctor" value="' + esc(S.settings.doctor) + '"></div>' +
+      '<div class="field"><label>' + t('Follow-up interval (days)') + '</label><input id="set-interval" type="number" inputmode="numeric" value="' + esc(S.settings.interval) + '"></div>' +
+      '<div class="field"><label>' + t('Default appointment time') + '</label><input id="set-apptTime" type="time" value="' + esc(S.settings.apptTime) + '"></div>' +
+      '<button class="btn primary" data-act="save-settings">' + t('Save') + '</button>' +
       '</section>' +
       '<section class="card">' +
-      '<div class="card-head"><h2>Backup</h2></div>' +
-      '<p class="muted">All data is stored on this phone only. Make a backup regularly and save it to iCloud or your computer.</p>' +
-      '<p class="muted">Restoring checks the whole file first. If anything is wrong with it, nothing on this phone changes.</p>' +
-      '<div class="quick"><button class="btn" data-act="backup">Download backup</button>' +
-      '<label class="btn">Restore from backup<input id="restore" type="file" accept="application/json" hidden></label></div>' +
-      '<p class="muted" id="storage-info">Calculating…</p>' +
+      '<div class="card-head"><h2>' + t('Backup') + '</h2></div>' +
+      '<p class="muted">' + t('All data is stored on this phone only. Make a backup regularly and save it to iCloud or your computer.') + '</p>' +
+      '<p class="muted">' + t('Restoring checks the whole file first. If anything is wrong with it, nothing on this phone changes.') + '</p>' +
+      '<div class="quick"><button class="btn" data-act="backup">' + t('Download backup') + '</button>' +
+      '<label class="btn">' + t('Restore from backup') + '<input id="restore" type="file" accept="application/json" hidden></label></div>' +
+      '<p class="muted" id="storage-info">' + t('Calculating…') + '</p>' +
       '</section>' +
       '<section class="card">' +
-      '<div class="card-head"><h2>On iPhone</h2></div>' +
+      '<div class="card-head"><h2>' + t('On iPhone') + '</h2></div>' +
       '<ol class="steps"><li>Open the link in Safari</li><li>Tap the Share button (the square with an arrow)</li><li>Choose "Add to Home Screen"</li></ol>' +
-      '<p class="muted">After that, open the app only from the Home Screen icon. If you open the same link in Safari you will see an empty copy, because iPhone keeps the data of each separately. If you entered data in Safari, make a backup and restore it inside the app.</p>' +
+      '<p class="muted">' + t('After that, open the app only from the Home Screen icon. If you open the same link in Safari you will see an empty copy, because iPhone keeps the data of each separately. If you entered data in Safari, make a backup and restore it inside the app.') + '</p>' +
       '</section>' +
-      '<section class="card"><div class="card-head"><h2>About</h2></div>' +
-      '<p class="muted">Ortho File, version 1.3. Patient data is stored on this device only.</p></section>';
+      '<section class="card"><div class="card-head"><h2>' + t('About') + '</h2></div>' +
+      '<p class="muted">' + t('Ortho File, version 1.4. Patient data is stored on this device only.') + '</p></section>';
   }
 
   /* ============ sheets (forms) ============ */
@@ -718,13 +783,17 @@
     w.push('Closing coil spring', 'Open coil spring', 'NiTi closing coil 9 mm', 'NiTi closing coil 12 mm', 'Power chain', 'Ligature wire 0.009', 'Ligature wire 0.010', 'Ligature wire 0.012', 'Lacebacks', 'Burstone arch', 'Utility arch', 'Retainer wire 0.0175 braided', 'Retainer wire 0.030 SS', '—');
     return w;
   })();
+  var FUNCTIONAL = ['None', 'Twin block', 'Herbst appliance', 'Bionator', 'Frankel', 'Activator', 'Forsus', 'MARA', 'Headgear', 'Face mask (reverse pull)', 'Other'];
   var BRACKETS = ['Metal MBT 0.022', 'Metal MBT 0.018', 'Metal Roth 0.022', 'Metal Roth 0.018', 'Metal Damon / self-ligating', 'Ceramic 0.022', 'Ceramic self-ligating', 'Sapphire', 'Lingual', 'Plastic', 'Metal Edgewise 0.022', 'None'];
   var BR_COMPANY = ['3M Unitek', 'Ormco', 'Dentsply Sirona (GAC)', 'American Orthodontics', 'Dentaurum', 'Forestadent', 'Leone', 'TP Orthodontics', 'Rocky Mountain Orthodontics', 'G&H Orthodontics', 'Ortho Organizers', 'Orthotechnology', 'ODP', 'Morelli', 'Aditek', 'Strite', 'Hubit', 'Protect', 'Denrotary', 'Other'];
   var BR_BRAND = ['Victory Series (3M)', 'Clarity Advanced (3M)', 'Clarity SL (3M)', 'Clarity Ultra (3M)', 'SmartClip (3M)', 'APC Flash-Free (3M)', 'Damon Q2 (Ormco)', 'Damon Clear (Ormco)', 'Damon Ultima (Ormco)', 'Mini Diamond (Ormco)', 'Mini Master (American Orthodontics)', 'Radiance (American Orthodontics)', 'Empower (American Orthodontics)', 'Ovation (GAC)', 'In-Ovation R (GAC)', 'In-Ovation C (GAC)', 'Mystique (GAC)', 'Discovery (Dentaurum)', 'Discovery SL (Dentaurum)', 'Equilibrium 2 (Dentaurum)', 'Quick (Forestadent)', 'Mini Sprint (Forestadent)', 'Gemini (3M)', 'Vision LP (American Orthodontics)', 'Inspire Ice (Ormco)', 'Opal (Ultradent)', 'Carriere SLX (Henry Schein)', 'Synergy (RMO)', 'Master Series (American Orthodontics)', 'Incognito (lingual)', 'Harmony (lingual)', 'Generic / unbranded'];
   var BR_TYPE = ['Metal conventional', 'Metal self-ligating passive', 'Metal self-ligating active', 'Ceramic conventional', 'Ceramic self-ligating', 'Sapphire', 'Composite / plastic', 'Lingual', 'Mini metal', 'Metal with ceramic insert'];
   var ANCHORAGE = ['Minimum', 'Moderate', 'Maximum', 'Absolute (mini-screws)', 'Headgear', 'Transpalatal arch', 'Lingual arch', 'Nance button', 'Class II elastics', 'Class III elastics', 'Reciprocal'];
   var EXTRACTION = ['Non-extraction', 'Upper 4s only', 'Upper and lower 4s', 'Upper 5s and lower 5s', 'Upper 4s, lower 5s', 'Lower incisor extraction', 'Upper 6s', 'Lower 6s', 'Third molars', 'Asymmetric extraction', 'Not decided yet'];
-  var PROCS = ['Wire change', 'Ligation', 'Deligation', 'Bracket bonding', 'Bands', 'Mini-screw', 'Elastics', 'Appliance removal', 'Retainer', 'X-ray', 'Impression', 'Cleaning'];
+  var PROCS = ['Wire change', 'Ligation', 'Deligation', 'Bracket bonding upper', 'Bracket bonding lower', 'Bands', 'Mini-screw', 'Elastics', 'Appliance placement', 'Appliance removal', 'Retainer', 'X-ray', 'Impression', 'Cleaning'];
+  var APPLIANCES = ['Rapid palatal expander (RPE)', 'Hyrax expander', 'Haas expander', 'MARPE (miniscrew-assisted RPE)', 'Quad helix', 'Transpalatal arch (TPA)', 'Nance appliance', 'Lingual holding arch', 'Herbst appliance', 'Twin block', 'Bionator', 'Frankel appliance', 'Activator', 'Forsus', 'MARA', 'Carriere appliance', 'Pendulum appliance', 'Distal jet', 'Headgear', 'Face mask (reverse pull)', 'Lip bumper', 'Tongue crib / habit breaker', 'Space maintainer', 'Clear aligners', 'Retainer (fixed)', 'Retainer (removable)', 'Other'];
+  var HYGIENE = ['Good', 'Fair', 'Poor'];
+  var PUNCTUAL = ['On time', 'Late'];
 
   function wireOptions(val) {
     var groups = {}, order = [];
@@ -733,7 +802,7 @@
       if (!groups[g]) { groups[g] = []; order.push(g); }
       groups[g].push(w);
     });
-    var h = '<option value="">— Choose wire —</option>';
+    var h = '<option value="">' + t('— Choose wire —') + '</option>';
     if (val && WIRES.indexOf(val) < 0) h += '<option value="' + esc(val) + '" selected>' + esc(val) + '</option>';
     order.forEach(function (g) {
       h += '<optgroup label="' + esc(g) + '">' + groups[g].map(function (w) { return '<option value="' + esc(w) + '"' + (w === val ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</optgroup>';
@@ -752,9 +821,9 @@
     var h = '<input type="hidden" id="' + id + '" value="' + esc(val || '') + '"><div class="teeth">';
     QUADS.forEach(function (q) {
       var nums = [1, 2, 3, 4, 5, 6, 7, 8]; if (q[0] === 'UR' || q[0] === 'LR') nums.reverse();
-      h += '<div class="quad"><div class="quad-h">' + q[1] + ' (' + q[0] + ')</div><div class="chips wrap">' + nums.map(function (n) {
+      h += '<div class="quad"><div class="quad-h">' + t(q[1]) + ' (' + q[0] + ')</div><div class="chips wrap">' + nums.map(function (n) {
         var code = q[2] * 10 + n;
-        return '<button type="button" class="chip tooth' + (set[code] ? ' on' : '') + '" data-act="tooth" data-v="' + code + '" data-for="' + id + '"><b>' + code + '</b> ' + TNAMES[n] + '</button>';
+        return '<button type="button" class="chip tooth' + (set[code] ? ' on' : '') + '" data-act="tooth" data-v="' + code + '" data-for="' + id + '"><b>' + code + '</b> ' + t(TNAMES[n]) + '</button>';
       }).join('') + '</div></div>';
     });
     return h + '</div>';
@@ -762,18 +831,18 @@
   function teethText(val) {
     var codes = String(val || '').split(',').filter(Boolean), out = [];
     QUADS.forEach(function (q) {
-      var l = codes.filter(function (c) { return Math.floor(c / 10) === q[2]; }).sort().map(function (c) { return c + ' ' + TNAMES[c % 10]; });
-      if (l.length) out.push(q[1] + ': ' + l.join(', '));
+      var l = codes.filter(function (c) { return Math.floor(c / 10) === q[2]; }).sort().map(function (c) { return c + ' ' + t(TNAMES[c % 10]); });
+      if (l.length) out.push(t(q[1]) + ': ' + l.join(', '));
     });
     return out.join('\n');
   }
   function seqPicker(id, val) {
     var items = String(val || '').split(' → ').filter(Boolean);
     return '<input type="hidden" id="' + id + '" value="' + esc(val || '') + '"><div class="seq" data-for="' + id + '">' + seqChips(items) + '</div>' +
-      '<div class="seq-add"><select id="' + id + '-sel" class="ltr" dir="ltr">' + wireOptions('') + '</select><button type="button" class="mini" data-act="seq-add" data-for="' + id + '">Add</button></div>';
+      '<div class="seq-add"><select id="' + id + '-sel" class="ltr" dir="ltr">' + wireOptions('') + '</select><button type="button" class="mini" data-act="seq-add" data-for="' + id + '">' + t('Add') + '</button></div>';
   }
   function seqChips(items) {
-    return items.map(function (w, i) { return '<button type="button" class="chip on" data-act="seq-del" data-v="' + i + '">' + (i + 1) + '. ' + esc(w) + ' ✕</button>'; }).join('') || '<span class="muted">No wires added yet</span>';
+    return items.map(function (w, i) { return '<button type="button" class="chip on" data-act="seq-del" data-v="' + i + '">' + (i + 1) + '. ' + esc(w) + ' ✕</button>'; }).join('') || '<span class="muted">' + t('No wires added yet') + '</span>';
   }
 
   var PLAN = [
@@ -801,6 +870,8 @@
     ['bty', 'Bracket type', 'dl', BR_TYPE],
     ['bsl', 'Slot size', 'dl', ['0.018', '0.022']],
     ['bpr', 'Prescription', 'dl', ['MBT', 'Roth', 'Andrews', 'Alexander', 'Ricketts', 'Standard Edgewise', 'Damon', 'Custom / digital']],
+    ['fun', 'Functional appliance', 'dl', FUNCTIONAL],
+    ['appx', 'Other appliances (type, if any)', 'dl', APPLIANCES],
     ['bup', 'Upper bonding (teeth, direct/indirect, adhesive)', 'dl', BRACKETS],
     ['blo', 'Lower bonding (teeth, direct/indirect, adhesive)', 'dl', BRACKETS],
     ['sequ', 'Upper wire sequence (pick wires in order)', 'seq'],
@@ -819,39 +890,39 @@
   function planForm(p) {
     var pl = p.plan || {}, lists = '', html = '';
     PLAN.forEach(function (f, i) {
-      if (f[0] === 'h') { html += '<h3 class="plan-h">' + f[1] + '</h3>'; return; }
+      if (f[0] === 'h') { html += '<h3 class="plan-h">' + t(f[1]) + '</h3>'; return; }
       var id = 'pl-' + f[0], v = pl[f[0]] || '';
       if (f[2] === 'yn') {
-        html += '<div class="field"><label>' + f[1] + '</label><select id="' + id + '">' + ['', 'Yes', 'No', 'Not decided'].map(function (o) { return '<option value="' + o + '"' + (v === o ? ' selected' : '') + '>' + (o || '—') + '</option>'; }).join('') + '</select></div>';
+        html += '<div class="field"><label>' + t(f[1]) + '</label><select id="' + id + '">' + ['', 'Yes', 'No', 'Not decided'].map(function (o) { return '<option value="' + o + '"' + (v === o ? ' selected' : '') + '>' + (o ? t(o) : '—') + '</option>'; }).join('') + '</select></div>';
       } else if (f[2] === 'dl') {
         lists += dlOptions('pll-' + f[0], f[3]);
-        html += dlField(id, f[1], v, 'pll-' + f[0], '');
+        html += dlField(id, t(f[1]), v, 'pll-' + f[0], '');
       } else if (f[2] === 'teeth') {
-        html += '<div class="field"><label>' + f[1] + '</label>' + teethPicker(id, v) + '</div>';
+        html += '<div class="field"><label>' + t(f[1]) + '</label>' + teethPicker(id, v) + '</div>';
       } else if (f[2] === 'seq') {
-        html += '<div class="field"><label>' + f[1] + '</label>' + seqPicker(id, v) + '</div>';
+        html += '<div class="field"><label>' + t(f[1]) + '</label>' + seqPicker(id, v) + '</div>';
       } else if (f[2] === 'sel') {
-        html += '<div class="field"><label>' + f[1] + '</label><select id="' + id + '"><option value="">—</option>' + (v && f[3].indexOf(v) < 0 ? '<option selected>' + esc(v) + '</option>' : '') + f[3].map(function (o) { return '<option' + (v === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>';
+        html += '<div class="field"><label>' + t(f[1]) + '</label><select id="' + id + '"><option value="">—</option>' + (v && f[3].indexOf(v) < 0 ? '<option selected>' + esc(v) + '</option>' : '') + f[3].map(function (o) { return '<option' + (v === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>';
       } else if (f[2] === 'area') {
-        html += '<div class="field"><label>' + f[1] + '</label><textarea id="' + id + '" rows="2" placeholder="' + esc(f[3] || '') + '">' + esc(v) + '</textarea></div>';
+        html += '<div class="field"><label>' + t(f[1]) + '</label><textarea id="' + id + '" rows="2" placeholder="' + esc(f[3] || '') + '">' + esc(v) + '</textarea></div>';
       } else if (f[2] === 'num') {
-        html += '<div class="field"><label>' + f[1] + '</label><input id="' + id + '" type="number" inputmode="numeric" value="' + esc(v) + '"></div>';
+        html += '<div class="field"><label>' + t(f[1]) + '</label><input id="' + id + '" type="number" inputmode="numeric" value="' + esc(v) + '"></div>';
       } else {
-        html += '<div class="field"><label>' + f[1] + '</label><input id="' + id + '" value="' + esc(v) + '" autocomplete="off"></div>';
+        html += '<div class="field"><label>' + t(f[1]) + '</label><input id="' + id + '" value="' + esc(v) + '" autocomplete="off"></div>';
       }
     });
-    return lists + html + '<div class="sheet-actions"><button class="btn primary" data-act="save-plan" data-id="' + p.id + '">Save</button><button class="btn" data-act="close-sheet">Cancel</button></div>';
+    return lists + html + '<div class="sheet-actions"><button class="btn primary" data-act="save-plan" data-id="' + p.id + '">' + t('Save') + '</button><button class="btn" data-act="close-sheet">' + t('Cancel') + '</button></div>';
   }
   function tabPlan(p) {
     var pl = p.plan || {}, any = false, out = '';
     PLAN.forEach(function (f) {
-      if (f[0] === 'h') { out += '<div class="dl-h">' + f[1] + '</div>'; return; }
+      if (f[0] === 'h') { out += '<div class="dl-h">' + t(f[1]) + '</div>'; return; }
       if (pl[f[0]]) any = true;
       var shown = f[2] === 'teeth' ? teethText(pl[f[0]]) : f[2] === 'seq' ? String(pl[f[0]] || '').split(' → ').filter(Boolean).map(function (w, i) { return (i + 1) + '. ' + w; }).join('\n') : pl[f[0]];
-      out += '<div><dt>' + f[1] + '</dt><dd>' + (esc(shown) || '—') + '</dd></div>';
+      out += '<div><dt>' + t(f[1]) + '</dt><dd>' + (esc(f[2] === 'teeth' || f[2] === 'seq' ? shown : t(String(shown || ''))) || '—') + '</dd></div>';
     });
-    return '<section class="card">' + (any ? '' : '<p class="empty">No treatment plan yet. Tap "Edit plan".</p>') +
-      '<dl class="dl">' + out + '</dl><div class="visit-actions"><button class="mini" data-act="edit-plan" data-id="' + p.id + '">Edit plan</button></div></section>';
+    return '<section class="card">' + (any ? '' : '<p class="empty">' + t('No treatment plan yet. Tap "Edit plan".') + '</p>') +
+      '<dl class="dl">' + out + '</dl><div class="visit-actions"><button class="mini" data-act="edit-plan" data-id="' + p.id + '">' + t('Edit plan') + '</button></div></section>';
   }
   function savePlan(id) {
     var p = patientById(id); if (!p) return;
@@ -860,7 +931,7 @@
     obj.plan = pl; obj.updatedAt = new Date().toISOString();
     DB.put('patients', obj).then(function () {
       S.patients.forEach(function (x, k) { if (x.id === obj.id) S.patients[k] = obj; });
-      closeSheet(); toast('Plan saved'); route();
+      closeSheet(); toast(t('Plan saved')); route();
     });
   }
   function dlField(id, label, val, list, ph) {
@@ -875,31 +946,33 @@
     window.pendingAvatar = undefined;
     var html = '' +
       '<div class="av-pick"><div id="av-prev">' + avatarHTML(p, 'lg') + '</div><div class="av-btns">' +
-      '<button type="button" class="mini" data-act="pick-avatar">Choose photo</button>' +
-      '<button type="button" class="mini" data-act="clear-avatar">Remove photo</button></div></div>' +
+      '<button type="button" class="mini" data-act="pick-avatar">' + t('Choose photo') + '</button>' +
+      '<button type="button" class="mini" data-act="clear-avatar">' + t('Remove photo') + '</button></div></div>' +
       '<datalist id="wirelist">' + WIRES.filter(Boolean).map(function (w) { return '<option value="' + esc(w) + '">'; }).join('') + '</datalist>' +
-      '<div class="field"><label>Name *</label><input id="f-name" value="' + esc(p.name) + '" autocomplete="off"></div>' +
+      '<div class="field"><label>' + t('Name *') + '</label><input id="f-name" value="' + esc(p.name) + '" autocomplete="off"></div>' +
       '<div class="two">' +
-      '<div class="field"><label>Code</label><input id="f-code" value="' + esc(p.code) + '"></div>' +
-      '<div class="field"><label>Phone</label><input id="f-phone" type="tel" inputmode="tel" value="' + esc(p.phone) + '"></div>' +
+      '<div class="field"><label>' + t('Code') + '</label><input id="f-code" value="' + esc(p.code) + '"></div>' +
+      '<div class="field"><label>' + t('Phone') + '</label><input id="f-phone" type="tel" inputmode="tel" value="' + esc(p.phone) + '"></div>' +
       '</div>' +
       '<div class="two">' +
-      '<div class="field"><label>Sex</label><select id="f-sex"><option></option><option' + (p.sex === 'Female' ? ' selected' : '') + '>Female</option><option' + (p.sex === 'Male' ? ' selected' : '') + '>Male</option></select></div>' +
-      '<div class="field"><label>Date of birth</label><input id="f-birth" type="date" value="' + esc(p.birth) + '"></div>' +
+      '<div class="field"><label>' + t('Sex') + '</label><select id="f-sex"><option></option><option value="Female"' + (p.sex === 'Female' ? ' selected' : '') + '>' + t('Female') + '</option><option value="Male"' + (p.sex === 'Male' ? ' selected' : '') + '>' + t('Male') + '</option></select></div>' +
+      '<div class="field"><label>' + t('Date of birth') + '</label><input id="f-birth" type="date" value="' + esc(p.birth) + '"></div>' +
       '</div>' +
       '<div class="two">' +
-      '<div class="field"><label>Treatment start</label><input id="f-start" type="date" value="' + esc(p.start || todayISO()) + '"></div>' +
-      '<div class="field"><label>Appliance type</label><select id="f-type">' + ['Fixed', 'Removable', 'Clear aligners', 'Other'].map(function (t) { return '<option' + (p.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>' + t('Treatment start') + '</label><input id="f-start" type="date" value="' + esc(p.start || todayISO()) + '"></div>' +
+      '<div class="field"><label>' + t('Appliance type') + '</label><select id="f-type">' + ['Fixed', 'Removable', 'Clear aligners', 'Other'].map(function (ty) { return '<option value="' + ty + '"' + (p.type === ty ? ' selected' : '') + '>' + t(ty) + '</option>'; }).join('') + '</select></div>' +
       '</div>' +
       '<div class="two">' +
-      '<div class="field"><label>Status</label><select id="f-status">' + ['Active', 'Follow-up', 'Completed'].map(function (t) { return '<option' + ((p.status || 'Active') === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
-      '<div class="field"><label>Follow-up interval (days)</label><input id="f-interval" type="number" inputmode="numeric" value="' + esc(p.interval || S.settings.interval) + '"></div>' +
+      '<div class="field"><label>' + t('Status') + '</label><select id="f-status">' + ['Active', 'Follow-up', 'Completed'].map(function (st) { return '<option value="' + st + '"' + ((p.status || 'Active') === st ? ' selected' : '') + '>' + t(st) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>' + t('Follow-up interval (days)') + '</label><input id="f-interval" type="number" inputmode="numeric" value="' + esc(p.interval || S.settings.interval) + '"></div>' +
       '</div>' +
-      '<div class="field"><label>Diagnosis</label><textarea id="f-dx" rows="2">' + esc(p.dx) + '</textarea></div>' +
-      '<div class="field"><label>Medical history / allergies</label><textarea id="f-history" rows="2">' + esc(p.history) + '</textarea></div>' +
-      '<div class="field"><label>Notes</label><textarea id="f-notes" rows="2">' + esc(p.notes) + '</textarea></div>' +
-      '<div class="sheet-actions"><button class="btn primary" data-act="save-patient" data-id="' + esc(p.id || '') + '">Save</button>' +
-      '<button class="btn" data-act="close-sheet">Cancel</button></div>';
+      dlOptions('funclist', FUNCTIONAL) +
+      '<div class="field"><label>' + t('Functional appliance') + '</label><input id="f-functional" list="funclist" value="' + esc(p.functional) + '" autocomplete="off"></div>' +
+      '<div class="field"><label>' + t('Diagnosis') + '</label><textarea id="f-dx" rows="2">' + esc(p.dx) + '</textarea></div>' +
+      '<div class="field"><label>' + t('Medical history / allergies') + '</label><textarea id="f-history" rows="2">' + esc(p.history) + '</textarea></div>' +
+      '<div class="field"><label>' + t('Notes') + '</label><textarea id="f-notes" rows="2">' + esc(p.notes) + '</textarea></div>' +
+      '<div class="sheet-actions"><button class="btn primary" data-act="save-patient" data-id="' + esc(p.id || '') + '">' + t('Save') + '</button>' +
+      '<button class="btn" data-act="close-sheet">' + t('Cancel') + '</button></div>';
     return html;
   }
 
@@ -908,19 +981,26 @@
     window.vfPending = [];
     var procs = v.procedures || [];
     return dlOptions('wirelist', WIRES.filter(Boolean)) +
-      '<div class="field"><label>Date</label><input id="v-date" type="date" value="' + esc(v.date || todayISO()) + '"></div>' +
-      '<div class="two">' + wireField('v-upper', 'Upper wire', v.upper) + wireField('v-lower', 'Lower wire', v.lower) + '</div>' +
-      '<div class="field"><label>Procedures</label><div class="chips wrap">' +
+      '<div class="field"><label>' + t('Date') + '</label><input id="v-date" type="date" value="' + esc(v.date || todayISO()) + '"></div>' +
+      '<div class="two">' + wireField('v-upper', t('Upper wire'), v.upper) + wireField('v-lower', t('Lower wire'), v.lower) + '</div>' +
+      '<div class="field"><label>' + t('Procedures') + '</label><div class="chips wrap">' +
       PROCS.map(function (x) {
-        return '<button type="button" class="chip' + (procs.indexOf(x) > -1 ? ' on' : '') + '" data-act="toggle-proc" data-v="' + x + '">' + x + '</button>';
+        return '<button type="button" class="chip' + (procs.indexOf(x) > -1 ? ' on' : '') + '" data-act="toggle-proc" data-v="' + x + '">' + t(x) + '</button>';
       }).join('') + '</div></div>' +
-      '<div class="field"><label>Visit notes</label><textarea id="v-notes" rows="3">' + esc(v.notes) + '</textarea></div>' +
-      '<div class="field"><label>Photos for this visit</label><div class="seq-add"><select id="v-pkind">' + PKINDS.map(function (k) { return '<option>' + k + '</option>'; }).join('') + '</select>' +
-      '<button type="button" class="mini" data-act="vf-photos">Add photos</button></div><div id="v-plist" class="muted">No new photos selected</div></div>' +
-      '<div class="field"><label>Next appointment</label><input id="v-next" type="date" value="' + esc(v.nextDate || '') + '"></div>' +
-      '<div class="field"><label>Plan for next visit (what to do)</label><textarea id="v-nextplan" rows="3" placeholder="e.g. Change to 0.016x0.022 NiTi, place elastics, check mini-screw">' + esc(v.nextPlan) + '</textarea></div>' +
-      '<div class="sheet-actions"><button class="btn primary" data-act="save-visit" data-id="' + esc(p.id) + '" data-vid="' + esc(v.id || '') + '">Save</button>' +
-      '<button class="btn" data-act="close-sheet">Cancel</button></div>';
+      '<div class="two">' +
+      '<div class="field"><label>' + t('Oral hygiene') + '</label><select id="v-hygiene"><option value="">\u2014</option>' + HYGIENE.map(function (x) { return '<option value="' + x + '"' + (v.hygiene === x ? ' selected' : '') + '>' + t(x) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>' + t('Kept appointment time') + '</label><select id="v-punctual"><option value="">\u2014</option>' + PUNCTUAL.map(function (x) { return '<option value="' + x + '"' + (v.punctual === x ? ' selected' : '') + '>' + t(x) + '</option>'; }).join('') + '</select></div>' +
+      '</div>' +
+      '<div class="field"><label>' + t('Broken brackets (tap the teeth)') + '</label>' + teethPicker('v-broken', v.broken) + '</div>' +
+      dlOptions('appllist', APPLIANCES) +
+      '<div class="field"><label>' + t('Appliance placed (type, if any)') + '</label><input id="v-appliance" list="appllist" value="' + esc(v.appliance) + '" placeholder="e.g. Quad helix" autocomplete="off"></div>' +
+      '<div class="field"><label>' + t('Visit notes') + '</label><textarea id="v-notes" rows="3">' + esc(v.notes) + '</textarea></div>' +
+      '<div class="field"><label>' + t('Photos for this visit') + '</label><div class="seq-add"><select id="v-pkind">' + PKINDS.map(function (k) { return '<option value="' + k + '">' + t(k) + '</option>'; }).join('') + '</select>' +
+      '<button type="button" class="mini" data-act="vf-photos">' + t('Add photos') + '</button></div><div id="v-plist" class="muted">' + t('No new photos selected') + '</div></div>' +
+      '<div class="field"><label>' + t('Next appointment') + '</label><input id="v-next" type="date" value="' + esc(v.nextDate || '') + '"></div>' +
+      '<div class="field"><label>' + t('Plan for next visit (what to do)') + '</label><textarea id="v-nextplan" rows="3" placeholder="e.g. Change to 0.016x0.022 NiTi, place elastics, check mini-screw">' + esc(v.nextPlan) + '</textarea></div>' +
+      '<div class="sheet-actions"><button class="btn primary" data-act="save-visit" data-id="' + esc(p.id) + '" data-vid="' + esc(v.id || '') + '">' + t('Save') + '</button>' +
+      '<button class="btn" data-act="close-sheet">' + t('Cancel') + '</button></div>';
   }
 
   function apptForm(p, a) {
@@ -928,14 +1008,14 @@
     var options = S.patients.slice().sort(function (x, y) { return AR.compare(x.name || '', y.name || ''); })
       .map(function (x) { return '<option value="' + x.id + '"' + (x.id === (a.patientId || (p && p.id)) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
     return '' +
-      '<div class="field"><label>Patient</label><select id="a-patient">' + options + '</select></div>' +
+      '<div class="field"><label>' + t('Patient') + '</label><select id="a-patient">' + options + '</select></div>' +
       '<div class="two">' +
-      '<div class="field"><label>Date</label><input id="a-date" type="date" value="' + esc(a.at ? a.at.slice(0, 10) : S.apptDate) + '"></div>' +
-      '<div class="field"><label>Time</label><input id="a-time" type="time" value="' + esc(a.at ? a.at.slice(11, 16) : (S.settings.apptTime || '16:00')) + '"></div>' +
+      '<div class="field"><label>' + t('Date') + '</label><input id="a-date" type="date" value="' + esc(a.at ? a.at.slice(0, 10) : S.apptDate) + '"></div>' +
+      '<div class="field"><label>' + t('Time') + '</label><input id="a-time" type="time" value="' + esc(a.at ? a.at.slice(11, 16) : (S.settings.apptTime || '16:00')) + '"></div>' +
       '</div>' +
-      '<div class="field"><label>Note</label><input id="a-note" value="' + esc(a.note) + '" placeholder="e.g. Wire change"></div>' +
-      '<div class="sheet-actions"><button class="btn primary" data-act="save-appt" data-id="' + esc(a.id || '') + '">Save</button>' +
-      '<button class="btn" data-act="close-sheet">Cancel</button></div>';
+      '<div class="field"><label>' + t('Note') + '</label><input id="a-note" value="' + esc(a.note) + '" placeholder="' + t('e.g. Wire change') + '"></div>' +
+      '<div class="sheet-actions"><button class="btn primary" data-act="save-appt" data-id="' + esc(a.id || '') + '">' + t('Save') + '</button>' +
+      '<button class="btn" data-act="close-sheet">' + t('Cancel') + '</button></div>';
   }
 
   /* ============ media ============ */
@@ -953,7 +1033,7 @@
       files.forEach(function (f) {
         chain = chain.then(function () { return addPhoto(pid, f, kind); });
       });
-      chain.then(function () { toast('Added'); route(); }).catch(function (e) { toast('Failed to upload photo'); console.error(e); });
+      chain.then(function () { toast(t('Added')); route(); }).catch(function (e) { toast(t('Failed to upload photo')); console.error(e); });
     };
     inp.click();
   }
@@ -1012,10 +1092,10 @@
     for (var i = 0; i < list.length; i++) if (list[i].id === mid) m = list[i];
     if (!m) return;
     var src = objUrl(m.blob, 'f' + m.id);
-    openSheet(m.kind + ' · ' + fmtShort(m.date),
+    openSheet(t(m.kind) + ' · ' + fmtShort(m.date),
       '<img class="big-photo" src="' + src + '" alt="">' +
-      '<div class="sheet-actions"><button class="btn danger" data-act="del-photo" data-id="' + m.id + '" data-pid="' + pid + '">Delete photo</button>' +
-      '<button class="btn" data-act="close-sheet">Close</button></div>');
+      '<div class="sheet-actions"><button class="btn danger" data-act="del-photo" data-id="' + m.id + '" data-pid="' + pid + '">' + t('Delete photo') + '</button>' +
+      '<button class="btn" data-act="close-sheet">' + t('Close') + '</button></div>');
   }
 
   /* ============ backup ============ */
@@ -1042,7 +1122,7 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   }
   function exportBackup() {
-    toast('Preparing…');
+    toast(t('Preparing…'));
     DB.all('media').then(function (media) {
       var jobs = media.map(function (m) {
         return blobToB64(m.blob).then(function (b) {
@@ -1057,8 +1137,8 @@
         settings: S.settings, media: mediaOut
       };
       download('ortho-backup-' + todayISO() + '.json', JSON.stringify(data));
-      toast('Backup downloaded');
-    }).catch(function (e) { console.error(e); toast('Backup failed'); });
+      toast(t('Backup downloaded'));
+    }).catch(function (e) { console.error(e); toast(t('Backup failed')); });
   }
   var MAX_RECORDS = 50000;
   var lastRestore = null;   /* snapshot taken just before the last restore, for undo */
@@ -1120,10 +1200,12 @@
         clinic: (typeof raw.settings.clinic === 'string' && raw.settings.clinic.trim()) ? raw.settings.clinic.trim() : 'Ortho Clinic',
         doctor: typeof raw.settings.doctor === 'string' ? raw.settings.doctor : '',
         interval: (function () { var n = Number(raw.settings.interval); return (isFinite(n) && n >= 1 && n <= 400) ? Math.round(n) : 28; })(),
-        apptTime: /^\d{2}:\d{2}$/.test(String(raw.settings.apptTime || '')) ? String(raw.settings.apptTime) : '16:00'
+        apptTime: /^\d{2}:\d{2}$/.test(String(raw.settings.apptTime || '')) ? String(raw.settings.apptTime) : '16:00',
+        lang: raw.settings.lang === 'ar' ? 'ar' : 'en',
+        theme: raw.settings.theme === 'dark' ? 'dark' : 'light'
       };
     } else {
-      settings = { clinic: S.settings.clinic, doctor: S.settings.doctor, interval: S.settings.interval, apptTime: S.settings.apptTime };
+      settings = { clinic: S.settings.clinic, doctor: S.settings.doctor, interval: S.settings.interval, apptTime: S.settings.apptTime, lang: S.settings.lang, theme: S.settings.theme };
     }
     data.settings = settings;
 
@@ -1145,7 +1227,8 @@
     S.patients = data.patients || [];
     S.visits = data.visits || [];
     S.appointments = data.appointments || [];
-    S.settings = Object.assign({ clinic: 'Ortho Clinic', doctor: '', interval: 28, apptTime: '16:00' }, data.settings || {});
+    S.settings = Object.assign({ clinic: 'Ortho Clinic', doctor: '', interval: 28, apptTime: '16:00', lang: 'en', theme: 'light' }, data.settings || {});
+    applyLang(); applyTheme();
     S.mediaCache = {};
     revokeUrls();
   }
@@ -1157,34 +1240,34 @@
 
   function undoRestore() {
     var snap = lastRestore;
-    if (!snap) { toast('Nothing to undo'); return; }
+    if (!snap) { toast(t('Nothing to undo')); return; }
     lastRestore = null;
-    toast('Undoing…');
+    toast(t('Undoing…'));
     DB.replaceAll({
       patients: snap.patients, visits: snap.visits, appointments: snap.appointments,
       media: snap.media, settings: snap.settings || S.settings
     }).then(function () {
       applyRestored(snap);
-      toast('Previous data is back');
+      toast(t('Previous data is back'));
       go('#/'); route();
     }).catch(function (e) {
       lastRestore = snap;
       console.error(e);
-      toast('Undo failed, nothing was changed');
+      toast(t('Undo failed, nothing was changed'));
     });
   }
 
   function importBackup(file) {
     if (!file) return;
     var fr = new FileReader();
-    fr.onerror = function () { toast('Could not read the file'); resetRestoreInput(); };
+    fr.onerror = function () { toast(t('Could not read the file')); resetRestoreInput(); };
     fr.onload = function () {
       var plan;
       var text = String(fr.result || '');
-      if (!text.trim()) { toast('The file is empty'); resetRestoreInput(); return; }
+      if (!text.trim()) { toast(t('The file is empty')); resetRestoreInput(); return; }
       var parsed;
       try { parsed = JSON.parse(text); }
-      catch (e) { toast('Not a backup file (it is not valid JSON)'); resetRestoreInput(); return; }
+      catch (e) { toast(t('Not a backup file (it is not valid JSON)')); resetRestoreInput(); return; }
       try { plan = prepareBackup(parsed); }
       catch (e) {
         console.error(e);
@@ -1204,19 +1287,19 @@
         if (!confirm('This backup has NO patients, so all ' + S.patients.length + ' patients on this phone will be removed. Continue?')) { resetRestoreInput(); return; }
       }
       var snap = null;
-      toast('Restoring…');
+      toast(t('Restoring…'));
       DB.snapshot()
         .then(function (s) { snap = s; return DB.replaceAll(plan.data); })
         .then(function () {
           applyRestored(plan.data);
           lastRestore = snap;
-          toast('Restored', 'Undo', undoRestore, 9000);
+          toast(t('Restored'), t('Undo'), undoRestore, 9000);
           go('#/'); route();
         })
         .catch(function (e) {
           console.error(e);
           lastRestore = null;
-          toast('Restore failed. Nothing was changed.');
+          toast(t('Restore failed. Nothing was changed.'));
         })
         .then(resetRestoreInput);
     };
@@ -1255,13 +1338,13 @@
     });
     lines.push('END:VCALENDAR');
     download('ortho-appointments.ics', lines.join('\r\n'), 'text/calendar;charset=utf-8');
-    toast('Open the file to add it to Calendar');
+    toast(t('Open the file to add it to Calendar'));
   }
 
   /* ============ mutations ============ */
   function savePatient(id) {
     var name = $('#f-name').value.trim();
-    if (!name) { toast('Enter a name'); return; }
+    if (!name) { toast(t('Enter a name')); return; }
     var p = id ? patientById(id) : null;
     var now = new Date().toISOString();
     var obj = p ? Object.assign({}, p) : { id: uid(), createdAt: now };
@@ -1272,6 +1355,7 @@
     obj.birth = $('#f-birth').value;
     obj.start = $('#f-start').value;
     obj.type = $('#f-type').value;
+    obj.functional = $('#f-functional').value.trim();
     obj.status = $('#f-status').value;
     obj.interval = Number($('#f-interval').value) || S.settings.interval;
     obj.dx = $('#f-dx').value.trim();
@@ -1285,7 +1369,7 @@
       S.patients.forEach(function (x, k) { if (x.id === obj.id) i = k; });
       if (i > -1) S.patients[i] = obj; else S.patients.push(obj);
       closeSheet();
-      toast(p ? 'Updated' : 'Patient added');
+      toast(p ? t('Updated') : t('Patient added'));
       if (!p) go('#/patient/' + obj.id); else route();
     });
   }
@@ -1296,8 +1380,12 @@
     obj.date = $('#v-date').value || todayISO();
     obj.upper = $('#v-upper').value.trim();
     obj.lower = $('#v-lower').value.trim();
-    obj.procedures = $$('.sheet .chip.on').map(function (b) { return b.getAttribute('data-v'); });
+    obj.procedures = $$('.sheet .chip.on[data-act="toggle-proc"]').map(function (b) { return b.getAttribute('data-v'); });
     obj.notes = $('#v-notes').value.trim();
+    obj.hygiene = $('#v-hygiene').value;
+    obj.punctual = $('#v-punctual').value;
+    obj.broken = $('#v-broken').value;
+    obj.appliance = $('#v-appliance').value.trim();
     obj.nextDate = $('#v-next').value || '';
     obj.nextPlan = $('#v-nextplan').value.trim();
     var pend = window.vfPending || []; window.vfPending = [];
@@ -1305,13 +1393,13 @@
       window.photoVisitId = obj.id;
       var ch = Promise.resolve();
       pend.forEach(function (x) { ch = ch.then(function () { return addPhoto(pid, x.file, x.kind); }); });
-      return ch.then(function () { window.photoVisitId = ''; }, function () { window.photoVisitId = ''; toast('Some photos failed'); });
+      return ch.then(function () { window.photoVisitId = ''; }, function () { window.photoVisitId = ''; toast(t('Some photos failed')); });
     }).then(function () {
       var i = -1;
       S.visits.forEach(function (x, k) { if (x.id === obj.id) i = k; });
       if (i > -1) S.visits[i] = obj; else S.visits.push(obj);
       closeSheet();
-      toast('Visit saved');
+      toast(t('Visit saved'));
       S.tab = 'visits';
       route();
     });
@@ -1323,13 +1411,13 @@
     obj.patientId = $('#a-patient').value;
     obj.at = $('#a-date').value + 'T' + ($('#a-time').value || '10:00');
     obj.note = $('#a-note').value.trim();
-    if (!obj.patientId) { toast('Choose a patient'); return; }
+    if (!obj.patientId) { toast(t('Choose a patient')); return; }
     DB.put('appointments', obj).then(function () {
       var i = -1;
       S.appointments.forEach(function (x, k) { if (x.id === obj.id) i = k; });
       if (i > -1) S.appointments[i] = obj; else S.appointments.push(obj);
       closeSheet();
-      toast('Appointment saved');
+      toast(t('Appointment saved'));
       route();
     });
   }
@@ -1338,43 +1426,43 @@
     var a = S.appointments.filter(function (x) { return x.id === id; })[0];
     if (!a) return;
     a.status = status;
-    DB.put('appointments', a).then(function () { toast(status); route(); });
+    DB.put('appointments', a).then(function () { toast(t(status)); route(); });
   }
 
   function delVisit(id) {
-    if (!confirm('Delete this visit?')) return;
+    if (!confirm(t('Delete this visit?'))) return;
     DB.del('visits', id).then(function () {
       S.visits = S.visits.filter(function (x) { return x.id !== id; });
-      toast('Deleted'); route();
+      toast(t('Deleted')); route();
     });
   }
   function delAppt(id) {
-    if (!confirm('Delete this appointment?')) return;
+    if (!confirm(t('Delete this appointment?'))) return;
     DB.del('appointments', id).then(function () {
       S.appointments = S.appointments.filter(function (x) { return x.id !== id; });
-      toast('Deleted'); route();
+      toast(t('Deleted')); route();
     });
   }
   function delPhoto(id, pid) {
-    if (!confirm('Delete this photo?')) return;
+    if (!confirm(t('Delete this photo?'))) return;
     DB.del('media', id).then(function () {
       S.mediaCache[pid] = (S.mediaCache[pid] || []).filter(function (x) { return x.id !== id; });
-      closeSheet(); toast('Deleted'); route();
+      closeSheet(); toast(t('Deleted')); route();
     });
   }
 
   /* ============ events ============ */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-act]');
-    if (!t) return;
-    var act = t.getAttribute('data-act');
-    var id = t.getAttribute('data-id');
-    var v = t.getAttribute('data-v');
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    var id = el.getAttribute('data-id');
+    var v = el.getAttribute('data-v');
 
     if (act === 'close-sheet') { closeSheet(); return; }
-    if (act === 'new-patient') { openSheet('New patient', patientForm(null)); return; }
-    if (act === 'edit-patient') { var p = patientById(id); if (p) openSheet('Edit patient', patientForm(p)); return; }
-    if (act === 'edit-plan') { var pp = patientById(id); if (pp) openSheet('Treatment plan', planForm(pp)); return; }
+    if (act === 'new-patient') { openSheet(t('New patient'), patientForm(null)); return; }
+    if (act === 'edit-patient') { var p = patientById(id); if (p) openSheet(t('Edit patient'), patientForm(p)); return; }
+    if (act === 'edit-plan') { var pp = patientById(id); if (pp) openSheet(t('Treatment plan'), planForm(pp)); return; }
     if (act === 'save-plan') { savePlan(id); return; }
     if (act === 'pick-avatar') { pickAvatar(); return; }
     if (act === 'clear-avatar') {
@@ -1384,34 +1472,34 @@
       return;
     }
     if (act === 'save-patient') { savePatient(id); return; }
-    if (act === 'new-visit') { var pv = patientById(id); if (pv) openSheet('New visit', visitForm(pv, null)); return; }
+    if (act === 'new-visit') { var pv = patientById(id); if (pv) openSheet(t('New visit'), visitForm(pv, null)); return; }
     if (act === 'edit-visit') {
       var vv = S.visits.filter(function (x) { return x.id === id; })[0];
-      if (vv) openSheet('Edit visit', visitForm(patientById(vv.patientId), vv));
+      if (vv) openSheet(t('Edit visit'), visitForm(patientById(vv.patientId), vv));
       return;
     }
-    if (act === 'save-visit') { saveVisit(id, t.getAttribute('data-vid')); return; }
+    if (act === 'save-visit') { saveVisit(id, el.getAttribute('data-vid')); return; }
     if (act === 'del-visit') { delVisit(id); return; }
-    if (act === 'new-appt') { openSheet('New appointment', apptForm(id ? patientById(id) : null, null)); return; }
+    if (act === 'new-appt') { openSheet(t('New appointment'), apptForm(id ? patientById(id) : null, null)); return; }
     if (act === 'save-appt') { saveAppt(id); return; }
     if (act === 'del-appt') { delAppt(id); return; }
-    if (act === 'appt-status') { setApptStatus(id, t.getAttribute('data-status')); return; }
+    if (act === 'appt-status') { setApptStatus(id, el.getAttribute('data-status')); return; }
     if (act === 'quick-appt') {
       var pq = patientById(id);
-      openSheet('New appointment', apptForm(pq, { patientId: id, at: todayISO() + 'T' + (S.settings.apptTime || '16:00') }));
+      openSheet(t('New appointment'), apptForm(pq, { patientId: id, at: todayISO() + 'T' + (S.settings.apptTime || '16:00') }));
       return;
     }
     if (act === 'tab') { S.tab = v; route(); return; }
     if (act === 'filter') { S.filter = v; render({ name: 'patients' }); return; }
-    if (act === 'toggle-proc') { t.classList.toggle('on'); return; }
+    if (act === 'toggle-proc') { el.classList.toggle('on'); return; }
     if (act === 'tooth') {
-      t.classList.toggle('on');
-      var hid = document.getElementById(t.getAttribute('data-for'));
+      el.classList.toggle('on');
+      var hid = document.getElementById(el.getAttribute('data-for'));
       hid.value = $$('.tooth.on').map(function (b) { return b.getAttribute('data-v'); }).sort().join(',');
       return;
     }
     if (act === 'seq-add' || act === 'seq-del') {
-      var sid = t.getAttribute('data-for') || t.parentNode.getAttribute('data-for');
+      var sid = el.getAttribute('data-for') || el.parentNode.getAttribute('data-for');
       var hi = document.getElementById(sid), items = hi.value.split(' → ').filter(Boolean);
       if (act === 'seq-add') { var sv = document.getElementById(sid + '-sel').value; if (!sv) return; items.push(sv); }
       else items.splice(parseInt(v, 10), 1);
@@ -1425,25 +1513,25 @@
       fi.onchange = function () {
         Array.prototype.slice.call(fi.files || []).forEach(function (f) { (window.vfPending = window.vfPending || []).push({ file: f, kind: kd }); });
         var pl = document.getElementById('v-plist');
-        if (pl) pl.textContent = window.vfPending.length + ' photo(s) will be saved with this visit';
+        if (pl) pl.textContent = window.vfPending.length + t(' photo(s) will be saved with this visit');
       };
       fi.click();
       return;
     }
     if (act === 'add-photo') {
       var pid = id;
-      window.photoVisitId = t.getAttribute('data-vid') || '';
-      openSheet(window.photoVisitId ? 'Add photos to this visit' : 'Add photo or X-ray', '<div class="chips wrap" id="kinds">' +
+      window.photoVisitId = el.getAttribute('data-vid') || '';
+      openSheet(window.photoVisitId ? t('Add photos to this visit') : t('Add photo or X-ray'), '<div class="chips wrap" id="kinds">' +
         PKINDS.map(function (k, i) {
-          return '<button type="button" class="chip' + (i === 0 ? ' on' : '') + '" data-act="pick-kind" data-v="' + k + '">' + k + '</button>';
+          return '<button type="button" class="chip' + (i === 0 ? ' on' : '') + '" data-act="pick-kind" data-v="' + k + '">' + t(k) + '</button>';
         }).join('') + '</div>' +
-        '<div class="sheet-actions"><button class="btn primary" data-act="do-add-photo" data-id="' + pid + '">Choose photos</button>' +
-        '<button class="btn" data-act="close-sheet">Cancel</button></div>');
+        '<div class="sheet-actions"><button class="btn primary" data-act="do-add-photo" data-id="' + pid + '">' + t('Choose photos') + '</button>' +
+        '<button class="btn" data-act="close-sheet">' + t('Cancel') + '</button></div>');
       return;
     }
     if (act === 'pick-kind') {
       $$('#kinds .chip').forEach(function (b) { b.classList.remove('on'); });
-      t.classList.add('on');
+      el.classList.add('on');
       return;
     }
     if (act === 'do-add-photo') {
@@ -1454,21 +1542,24 @@
       setTimeout(function () { pickPhoto(pid2); }, 120);
       return;
     }
-    if (act === 'open-photo') { openPhoto(id, t.getAttribute('data-pid')); return; }
-    if (act === 'del-photo') { delPhoto(id, t.getAttribute('data-pid')); return; }
+    if (act === 'open-photo') { openPhoto(id, el.getAttribute('data-pid')); return; }
+    if (act === 'del-photo') { delPhoto(id, el.getAttribute('data-pid')); return; }
     if (act === 'day') {
-      S.apptDate = addDays(S.apptDate, Number(t.getAttribute('data-d')));
+      S.apptDate = addDays(S.apptDate, Number(el.getAttribute('data-d')));
       render({ name: 'appts' });
       return;
     }
     if (act === 'ics') { exportICS(); return; }
     if (act === 'backup') { exportBackup(); return; }
     if (act === 'save-settings') {
+      S.settings.lang = $('#set-lang').value === 'ar' ? 'ar' : 'en';
+      S.settings.theme = $('#set-theme').value === 'dark' ? 'dark' : 'light';
       S.settings.clinic = $('#set-clinic').value.trim() || 'Ortho Clinic';
       S.settings.doctor = $('#set-doctor').value.trim();
       S.settings.interval = Number($('#set-interval').value) || 28;
       S.settings.apptTime = $('#set-apptTime').value || '16:00';
-      saveSettings().then(function () { toast('Saved'); });
+      applyLang(); applyTheme();
+      saveSettings().then(function () { toast(t('Saved')); route(); });
       return;
     }
   });
