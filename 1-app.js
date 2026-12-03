@@ -422,7 +422,7 @@
       var due = nextDue(p);
       var today = todayISO();
       var late = due && due <= today ? diffDays(due, today) : -1;
-      return '<li class="row"><a class="row-av" href="#/patient/' + p.id + '">' + avatarHTML(p) + '</a><a class="row-main" href="#/patient/' + p.id + '">' +
+      return '<li class="row ' + gcls(p) + '"><a class="row-av" href="#/patient/' + p.id + '">' + avatarHTML(p) + '</a><a class="row-main" href="#/patient/' + p.id + '">' +
         '<div class="row-title">' + esc(p.name) + '<span class="tag">' + esc(p.code || '') + '</span></div>' +
         '<div class="row-sub">' + (lv ? 'Last visit ' + fmtShort(lv.date) : 'No visits') +
         (late > 0 ? ' · Overdue by ' + late + (late === 1 ? ' day' : ' days') : '') + '</div></a>' +
@@ -441,12 +441,18 @@
   }
 
   /* ============ patient ============ */
+  function gcls(p) { return p && p.sex === 'Male' ? 'g-m' : (p && p.sex === 'Female' ? 'g-f' : ''); }
   function viewPatient(id) {
+    var p0 = patientById(id);
+    return '<div class="' + gcls(p0) + '">' + viewPatientInner(id) + '</div>';
+  }
+  function viewPatientInner(id) {
     var p = patientById(id);
     if (!p) return '<div class="card"><p>Patient not found.</p><a class="btn" href="#/patients">Back</a></div>';
-    var tabs = [['visits', 'Visits'], ['info', 'Info'], ['photos', 'Photos & X-rays'], ['appts', 'Appointments']];
+    var tabs = [['visits', 'Visits'], ['plan', 'Plan'], ['info', 'Info'], ['photos', 'Photos & X-rays'], ['appts', 'Appointments']];
     var body = '';
     if (S.tab === 'visits') body = tabVisits(p);
+    else if (S.tab === 'plan') body = tabPlan(p);
     else if (S.tab === 'info') body = tabInfo(p);
     else if (S.tab === 'photos') body = tabPhotos(p);
     else body = tabAppts(p);
@@ -466,6 +472,14 @@
       body;
   }
 
+  function visitPhotos(v) {
+    var list = (S.mediaCache[v.patientId] || []).filter(function (m) { return m.visitId === v.id; });
+    if (!list.length) return '';
+    return '<div class="grid vgrid">' + list.map(function (m) {
+      return '<figure class="ph" data-act="open-photo" data-id="' + m.id + '" data-pid="' + v.patientId + '"><img src="' + objUrl(m.thumb || m.blob, 'm' + m.id) + '" alt="' + esc(m.kind || '') + '"></figure>';
+    }).join('') + '</div>';
+  }
+
   function tabVisits(p) {
     var vs = visitsOf(p.id);
     if (!vs.length) return '<section class="card"><p class="empty">No visits recorded. Tap "New visit".</p></section>';
@@ -478,7 +492,8 @@
           '<span class="wire">Lower: ' + esc(v.lower || '—') + '</span></div>' : '') +
         (v.procedures && v.procedures.length ? '<div class="procs">' + v.procedures.map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
         (v.notes ? '<p class="note">' + esc(v.notes) + '</p>' : '') +
-        '<div class="visit-actions"><button class="mini" data-act="edit-visit" data-id="' + v.id + '">Edit</button>' +
+        visitPhotos(v) +
+        '<div class="visit-actions"><button class="mini" data-act="add-photo" data-id="' + v.patientId + '" data-vid="' + v.id + '">Add photos</button><button class="mini" data-act="edit-visit" data-id="' + v.id + '">Edit</button>' +
         '<button class="mini danger" data-act="del-visit" data-id="' + v.id + '">Delete</button></div>' +
         '</article>';
     }).join('') + '</section>';
@@ -605,12 +620,117 @@
     document.body.classList.remove('locked');
   }
 
-  var WIRES = ['', '0.014 NiTi', '0.016 NiTi', '0.018 NiTi', '0.016×0.022 NiTi', '0.017×0.025 NiTi', '0.019×0.025 NiTi', '0.016 SS', '0.018 SS', '0.017×0.025 SS', '0.019×0.025 SS', '0.021×0.025 SS', 'TMA 0.017×0.025', 'Reverse curve', 'Closing coil', '—'];
+  var WIRES = (function () {
+    var w = [''];
+    function add(prefix, sizes, suffix) { sizes.forEach(function (z) { w.push(prefix + z + (suffix ? ' ' + suffix : '')); }); }
+    var round = ['0.012', '0.014', '0.016', '0.018', '0.020'];
+    var rect = ['0.016×0.016', '0.016×0.022', '0.017×0.025', '0.018×0.025', '0.019×0.025', '0.021×0.025'];
+    var rect22 = ['0.016×0.022', '0.017×0.022', '0.018×0.022', '0.019×0.022', '0.021×0.025'];
+    add('', round, 'NiTi'); add('', rect, 'NiTi');
+    add('', round, 'Heat-activated NiTi'); add('', rect, 'Heat-activated NiTi');
+    add('', ['0.014', '0.016', '0.018'], 'Copper NiTi 35°C'); add('', ['0.016×0.022', '0.017×0.025', '0.019×0.025'], 'Copper NiTi 35°C');
+    add('', ['0.016', '0.018', '0.020'], 'Australian'); 
+    add('', ['0.008', '0.010', '0.012', '0.014', '0.016', '0.018', '0.020'], 'SS');
+    add('', ['0.016×0.016', '0.016×0.022', '0.017×0.025', '0.018×0.025', '0.019×0.025', '0.021×0.025'], 'SS');
+    add('', ['0.015', '0.0175'], 'Braided SS'); add('', ['0.016×0.022', '0.017×0.025', '0.019×0.025'], 'Braided SS');
+    add('', ['0.016×0.016', '0.017×0.025', '0.019×0.025', '0.021×0.025'], 'TMA / Beta-titanium');
+    add('', ['0.016', '0.018', '0.016×0.022', '0.017×0.025', '0.019×0.025'], 'Elgiloy');
+    add('', ['0.016×0.022', '0.017×0.025', '0.019×0.025'], 'Reverse curve NiTi');
+    add('', ['0.016×0.022', '0.017×0.025', '0.019×0.025'], 'Reverse curve SS');
+    w.push('Closing coil spring', 'Open coil spring', 'NiTi closing coil 9 mm', 'NiTi closing coil 12 mm', 'Power chain', 'Ligature wire 0.009', 'Ligature wire 0.010', 'Ligature wire 0.012', 'Lacebacks', 'Burstone arch', 'Utility arch', 'Retainer wire 0.0175 braided', 'Retainer wire 0.030 SS', '—');
+    return w;
+  })();
+  var BRACKETS = ['Metal MBT 0.022', 'Metal MBT 0.018', 'Metal Roth 0.022', 'Metal Roth 0.018', 'Metal Damon / self-ligating', 'Ceramic 0.022', 'Ceramic self-ligating', 'Sapphire', 'Lingual', 'Plastic', 'Metal Edgewise 0.022', 'None'];
+  var BR_COMPANY = ['3M Unitek', 'Ormco', 'Dentsply Sirona (GAC)', 'American Orthodontics', 'Dentaurum', 'Forestadent', 'Leone', 'TP Orthodontics', 'Rocky Mountain Orthodontics', 'G&H Orthodontics', 'Ortho Organizers', 'Orthotechnology', 'ODP', 'Morelli', 'Aditek', 'Strite', 'Hubit', 'Protect', 'Denrotary', 'Other'];
+  var BR_BRAND = ['Victory Series (3M)', 'Clarity Advanced (3M)', 'Clarity SL (3M)', 'Clarity Ultra (3M)', 'SmartClip (3M)', 'APC Flash-Free (3M)', 'Damon Q2 (Ormco)', 'Damon Clear (Ormco)', 'Damon Ultima (Ormco)', 'Mini Diamond (Ormco)', 'Mini Master (American Orthodontics)', 'Radiance (American Orthodontics)', 'Empower (American Orthodontics)', 'Ovation (GAC)', 'In-Ovation R (GAC)', 'In-Ovation C (GAC)', 'Mystique (GAC)', 'Discovery (Dentaurum)', 'Discovery SL (Dentaurum)', 'Equilibrium 2 (Dentaurum)', 'Quick (Forestadent)', 'Mini Sprint (Forestadent)', 'Gemini (3M)', 'Vision LP (American Orthodontics)', 'Inspire Ice (Ormco)', 'Opal (Ultradent)', 'Carriere SLX (Henry Schein)', 'Synergy (RMO)', 'Master Series (American Orthodontics)', 'Incognito (lingual)', 'Harmony (lingual)', 'Generic / unbranded'];
+  var BR_TYPE = ['Metal conventional', 'Metal self-ligating passive', 'Metal self-ligating active', 'Ceramic conventional', 'Ceramic self-ligating', 'Sapphire', 'Composite / plastic', 'Lingual', 'Mini metal', 'Metal with ceramic insert'];
+  var ANCHORAGE = ['Minimum', 'Moderate', 'Maximum', 'Absolute (mini-screws)', 'Headgear', 'Transpalatal arch', 'Lingual arch', 'Nance button', 'Class II elastics', 'Class III elastics', 'Reciprocal'];
+  var EXTRACTION = ['Non-extraction', 'Upper 4s only', 'Upper and lower 4s', 'Upper 5s and lower 5s', 'Upper 4s, lower 5s', 'Lower incisor extraction', 'Upper 6s', 'Lower 6s', 'Third molars', 'Asymmetric extraction', 'Not decided yet'];
   var PROCS = ['Wire change', 'Ligation', 'Deligation', 'Bracket bonding', 'Bands', 'Mini-screw', 'Elastics', 'Appliance removal', 'Retainer', 'X-ray', 'Impression', 'Cleaning'];
 
   function wireField(id, label, val) {
     return '<div class="field"><label>' + label + '</label>' +
       '<input id="' + id + '" class="ltr" dir="ltr" list="wirelist" value="' + esc(val || '') + '" placeholder="0.016x0.022 NiTi" autocomplete="off"></div>';
+  }
+
+  var PLAN = [
+    ['h', 'Objectives'],
+    ['goals', 'Treatment objectives', 'area', 'e.g. Align, level, correct Class II, close spaces'],
+    ['dur', 'Estimated duration (months)', 'num'],
+    ['h', 'Extraction'],
+    ['ext', 'Extraction', 'yn'],
+    ['extpat', 'Extraction pattern / teeth', 'dl', EXTRACTION],
+    ['h', 'IPR'],
+    ['ipr', 'IPR', 'yn'],
+    ['iprd', 'IPR details', 'area', 'e.g. Lower 3-3, 0.3 mm per contact'],
+    ['h', 'Anchorage'],
+    ['anch', 'Anchorage type', 'dl', ANCHORAGE],
+    ['ms', 'Mini-screws', 'yn'],
+    ['msd', 'Mini-screw sites / details', 'text'],
+    ['h', 'Appliance'],
+    ['bco', 'Bracket company', 'dl', BR_COMPANY],
+    ['bbr', 'Bracket brand / system', 'dl', BR_BRAND],
+    ['bty', 'Bracket type', 'dl', BR_TYPE],
+    ['bsl', 'Slot size', 'dl', ['0.018', '0.022']],
+    ['bpr', 'Prescription', 'dl', ['MBT', 'Roth', 'Andrews', 'Alexander', 'Ricketts', 'Standard Edgewise', 'Damon', 'Custom / digital']],
+    ['bup', 'Upper bonding (teeth, direct/indirect, adhesive)', 'dl', BRACKETS],
+    ['blo', 'Lower bonding (teeth, direct/indirect, adhesive)', 'dl', BRACKETS],
+    ['seq', 'Wire sequence', 'area', 'e.g. 0.014 NiTi, 0.016 NiTi, 0.016x0.022 NiTi, 0.019x0.025 SS'],
+    ['h', 'Mechanics'],
+    ['exp', 'Expansion', 'dl', ['None', 'RPE', 'Quad helix', 'Slow expansion', 'MARPE', 'Arch wire expansion']],
+    ['dist', 'Distalization / molar correction', 'dl', ['None', 'Distal jet', 'Headgear', 'Mini-screw supported', 'Class II elastics', 'Pendulum']],
+    ['clos', 'Space closure', 'dl', ['None', 'Sliding mechanics', 'Loop mechanics', 'En masse retraction', 'Two-step retraction']],
+    ['ela', 'Elastics', 'text'],
+    ['aux', 'Other auxiliaries', 'text'],
+    ['h', 'Finishing and retention'],
+    ['ret', 'Retention plan', 'dl', ['Fixed lower retainer', 'Fixed upper and lower retainers', 'Essix upper and lower', 'Hawley', 'Essix + fixed lower', 'Not decided yet']],
+    ['pn', 'Other plan notes', 'area']
+  ];
+  function planForm(p) {
+    var pl = p.plan || {}, lists = '', html = '';
+    PLAN.forEach(function (f, i) {
+      if (f[0] === 'h') { html += '<h3 class="plan-h">' + f[1] + '</h3>'; return; }
+      var id = 'pl-' + f[0], v = pl[f[0]] || '';
+      if (f[2] === 'yn') {
+        html += '<div class="field"><label>' + f[1] + '</label><select id="' + id + '">' + ['', 'Yes', 'No', 'Not decided'].map(function (o) { return '<option value="' + o + '"' + (v === o ? ' selected' : '') + '>' + (o || '—') + '</option>'; }).join('') + '</select></div>';
+      } else if (f[2] === 'dl') {
+        lists += dlOptions('pll-' + f[0], f[3]);
+        html += dlField(id, f[1], v, 'pll-' + f[0], '');
+      } else if (f[2] === 'area') {
+        html += '<div class="field"><label>' + f[1] + '</label><textarea id="' + id + '" rows="2" placeholder="' + esc(f[3] || '') + '">' + esc(v) + '</textarea></div>';
+      } else if (f[2] === 'num') {
+        html += '<div class="field"><label>' + f[1] + '</label><input id="' + id + '" type="number" inputmode="numeric" value="' + esc(v) + '"></div>';
+      } else {
+        html += '<div class="field"><label>' + f[1] + '</label><input id="' + id + '" value="' + esc(v) + '" autocomplete="off"></div>';
+      }
+    });
+    return lists + html + '<div class="sheet-actions"><button class="btn primary" data-act="save-plan" data-id="' + p.id + '">Save</button><button class="btn" data-act="close-sheet">Cancel</button></div>';
+  }
+  function tabPlan(p) {
+    var pl = p.plan || {}, any = false, out = '';
+    PLAN.forEach(function (f) {
+      if (f[0] === 'h') { out += '<div class="dl-h">' + f[1] + '</div>'; return; }
+      if (pl[f[0]]) any = true;
+      out += '<div><dt>' + f[1] + '</dt><dd>' + (esc(pl[f[0]]) || '—') + '</dd></div>';
+    });
+    return '<section class="card">' + (any ? '' : '<p class="empty">No treatment plan yet. Tap "Edit plan".</p>') +
+      '<dl class="dl">' + out + '</dl><div class="visit-actions"><button class="mini" data-act="edit-plan" data-id="' + p.id + '">Edit plan</button></div></section>';
+  }
+  function savePlan(id) {
+    var p = patientById(id); if (!p) return;
+    var obj = Object.assign({}, p), pl = {};
+    PLAN.forEach(function (f) { if (f[0] === 'h') return; var el = document.getElementById('pl-' + f[0]); if (el && el.value.trim()) pl[f[0]] = el.value.trim(); });
+    obj.plan = pl; obj.updatedAt = new Date().toISOString();
+    DB.put('patients', obj).then(function () {
+      S.patients.forEach(function (x, k) { if (x.id === obj.id) S.patients[k] = obj; });
+      closeSheet(); toast('Plan saved'); route();
+    });
+  }
+  function dlField(id, label, val, list, ph) {
+    return '<div class="field"><label>' + label + '</label><input id="' + id + '" list="' + list + '" value="' + esc(val || '') + '" placeholder="' + (ph || '') + '" autocomplete="off"></div>';
+  }
+  function dlOptions(id, arr) {
+    return '<datalist id="' + id + '">' + arr.map(function (w) { return '<option value="' + esc(w) + '">'; }).join('') + '</datalist>';
   }
 
   function patientForm(p) {
@@ -649,7 +769,7 @@
   function visitForm(p, v) {
     v = v || {};
     var procs = v.procedures || [];
-    return '' +
+    return dlOptions('wirelist', WIRES.filter(Boolean)) +
       '<div class="field"><label>Date</label><input id="v-date" type="date" value="' + esc(v.date || todayISO()) + '"></div>' +
       '<div class="two">' + wireField('v-upper', 'Upper wire', v.upper) + wireField('v-lower', 'Lower wire', v.lower) + '</div>' +
       '<div class="field"><label>Procedures</label><div class="chips wrap">' +
@@ -704,7 +824,7 @@
     return compress(file, 1600, 0.82).then(function (full) {
       return compress(file, 400, 0.7).then(function (thumb) {
         var m = {
-          id: uid(), patientId: pid, date: todayISO(), kind: kind, note: '',
+          id: uid(), patientId: pid, visitId: window.photoVisitId || '', date: todayISO(), kind: kind, note: '',
           blob: full, thumb: thumb, type: 'image/jpeg'
         };
         return DB.put('media', m).then(function () {
@@ -976,6 +1096,8 @@
     if (act === 'close-sheet') { closeSheet(); return; }
     if (act === 'new-patient') { openSheet('New patient', patientForm(null)); return; }
     if (act === 'edit-patient') { var p = patientById(id); if (p) openSheet('Edit patient', patientForm(p)); return; }
+    if (act === 'edit-plan') { var pp = patientById(id); if (pp) openSheet('Treatment plan', planForm(pp)); return; }
+    if (act === 'save-plan') { savePlan(id); return; }
     if (act === 'pick-avatar') { pickAvatar(); return; }
     if (act === 'clear-avatar') {
       window.pendingAvatar = '';
@@ -1006,7 +1128,8 @@
     if (act === 'toggle-proc') { t.classList.toggle('on'); return; }
     if (act === 'add-photo') {
       var pid = id;
-      openSheet('Add photo or X-ray', '<div class="chips wrap" id="kinds">' +
+      window.photoVisitId = t.getAttribute('data-vid') || '';
+      openSheet(window.photoVisitId ? 'Add photos to this visit' : 'Add photo or X-ray', '<div class="chips wrap" id="kinds">' +
         ['Intraoral photo', 'Extraoral photo', 'Panoramic', 'Cephalometric', 'CBCT', 'Other'].map(function (k, i) {
           return '<button type="button" class="chip' + (i === 0 ? ' on' : '') + '" data-act="pick-kind" data-v="' + k + '">' + k + '</button>';
         }).join('') + '</div>' +
@@ -1073,7 +1196,7 @@
       var pid = parts[1];
       if (!S.mediaCache[pid]) {
         loadMedia(pid).then(function () {
-          if (S.tab === 'photos') origRoute();
+          if (S.tab === 'photos' || S.tab === 'visits') origRoute();
         });
       }
     }
