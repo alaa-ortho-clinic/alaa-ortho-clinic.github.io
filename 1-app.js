@@ -878,7 +878,7 @@
     ['midl', 'Midline', 'text'],
     ['xbite', 'Crossbite', 'text'],
     ['fshift', 'Functional shift', 'sel', ['None', 'Yes']],
-    ['ob', 'Overbite', 'sel', ['Average', 'Increased', 'Decreased']],
+    ['ob', 'Overbite', 'sel', ['Open bite', 'Severe deep bite', 'Average', 'Increased', 'Decreased']],
     ['tmj', 'TMJ', 'text'],
     ['h', 'Cast analysis'],
     ['afu', 'Arch form upper', 'sel', ['Oval', 'Ovoid', 'Square', 'Constricted']],
