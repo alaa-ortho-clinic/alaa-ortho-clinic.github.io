@@ -170,3 +170,24 @@ h2{font-size:16px;margin:0;font-weight:700}
 .chip.tooth{font-size:12px;padding:6px 8px}.chip.tooth b{margin-right:3px}
 .seq{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.seq-add{display:flex;gap:8px;align-items:center}.seq-add select{flex:1;min-width:0}
 .dl dd{white-space:pre-wrap}
+
+/* dark theme */
+[data-theme="dark"]{
+  --bg:#0d131a; --card:#161f29; --ink:#e6ebf0; --muted:#93a1b0; --line:#2b3745;
+  --brand:#2dd4bf; --brand-2:#7dd8c9; --soft:#123f3a;
+  --red:#f87171; --green:#34d399; --amber:#fbbf24;
+}
+[data-theme="dark"] .btn.primary,[data-theme="dark"] .fab-sm,[data-theme="dark"] .chip.on{color:#052925}
+[data-theme="dark"] .field input,[data-theme="dark"] .field select,[data-theme="dark"] .field textarea{background:#0f1620;color:var(--ink)}
+[data-theme="dark"] .mini{background:#1c2733}
+[data-theme="dark"] .tag{background:#1c2733}
+[data-theme="dark"] .ph{background:#0f1620}
+[data-theme="dark"] .tabbar{background:rgba(13,19,26,.96)}
+[data-theme="dark"] .toast{background:#e6ebf0;color:#0d131a}
+[data-theme="dark"] .toast-act{background:#0d131a;color:#e6ebf0}
+[data-theme="dark"] .note,[data-theme="dark"] .steps{color:#c3ccd6}
+[data-theme="dark"] .nextplan,[data-theme="dark"] .nextbanner{background:#2a2410;border-color:#57491c}
+[data-theme="dark"] .nextplan b,[data-theme="dark"] .nextbanner b{color:#e8c96a}
+[data-theme="dark"] select option{color:#111827}
+[data-theme="dark"] .btn.danger,[data-theme="dark"] .mini.danger,[data-theme="dark"] .mini.no{border-color:#5c2f2f}
+[data-theme="dark"] .mini.ok{border-color:#1f4d3c}
